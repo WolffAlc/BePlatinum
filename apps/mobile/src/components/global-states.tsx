@@ -1,14 +1,21 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { AlertTriangle, Inbox, WifiOff } from "lucide-react-native";
+import { WifiOff } from "lucide-react-native";
 import { useTheme } from "@beplatinum/design-tokens";
 import { Button } from "./button";
+import {
+  EmptyStateIllustration,
+  ErrorStateIllustration,
+  type EmptyIllustrationVariant,
+  type ErrorIllustrationVariant,
+} from "./illustrations";
 
 export interface EmptyStateProps {
   readonly title: string;
   readonly description: string;
   readonly actionLabel?: string;
   readonly onAction?: () => void;
+  readonly variant?: EmptyIllustrationVariant;
   readonly testID?: string;
 }
 
@@ -17,6 +24,7 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  variant = "empty",
   testID,
 }: EmptyStateProps): React.JSX.Element {
   const { theme } = useTheme();
@@ -36,17 +44,7 @@ export function EmptyState({
         },
       ]}
     >
-      <View
-        style={[
-          styles.iconCircle,
-          {
-            backgroundColor: theme.colors.brand.primarySoft,
-            borderColor: theme.colors.border.luminous,
-          },
-        ]}
-      >
-        <Inbox size={26} color={theme.colors.brand.accent} />
-      </View>
+      <EmptyStateIllustration variant={variant} size={76} />
       <Text
         style={[
           styles.centerText,
@@ -84,6 +82,7 @@ export interface ErrorStateProps {
   readonly message: string;
   readonly onRetry?: () => void;
   readonly retryLabel?: string;
+  readonly variant?: ErrorIllustrationVariant;
   readonly testID?: string;
 }
 
@@ -92,6 +91,7 @@ export function ErrorState({
   message,
   onRetry,
   retryLabel = "Tentar novamente",
+  variant = "error",
   testID,
 }: ErrorStateProps): React.JSX.Element {
   const { theme } = useTheme();
@@ -112,17 +112,7 @@ export function ErrorState({
         },
       ]}
     >
-      <View
-        style={[
-          styles.iconCircle,
-          {
-            backgroundColor: theme.colors.semantic.errorSoft,
-            borderColor: theme.colors.semantic.error,
-          },
-        ]}
-      >
-        <AlertTriangle size={26} color={theme.colors.semantic.errorText} />
-      </View>
+      <ErrorStateIllustration variant={variant} size={76} />
       <Text
         style={[
           styles.centerText,

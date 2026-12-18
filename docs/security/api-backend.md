@@ -207,3 +207,75 @@ O risco mais severo é a exposição das rotas `/v1/profiles/*` sem qualquer aut
 - [ ] **SSRF & Integridade de Alertas:** Exigir `https://` e validação anti-SSRF em `ALERT_WEBHOOK_URL`, além de checar `res.ok` em `defaultWebhookSender`.
 - [ ] **Logs Seguros & Auditoria:** Expandir `redact.paths` (incluindo URIs `DATABASE_URL`/`REDIS_URL` e `cause`), validar formato UUID de `x-request-id` e logar eventos de segurança (`429`, bloqueios WAF e falhas de auth PSN) sem PII/segredos.
 - [ ] **Minimização de Dados e Limites de Memória:** Avaliar remoção de `accountId` do DTO público de perfil e impor limites LRU em `InMemoryCacheStore`/`InMemorySnapshotRepository`.
+
+---
+
+## Revisão Focada — Item 2.4 (2026-12-18)
+
+**Escopo auditado:**
+- `packages/shared/src/contracts/v1/psn.ts` (`GetProfileStatsResponseSchema`, `CompareProfilesResponseSchema`)
+- `apps/api/src/core/error-handler.ts` (`DomainValidationError`)
+- `apps/api/src/infra/cache.ts` (`listTitleTrophiesSnapshots`)
+- `apps/api/src/modules/psn/psn-service.ts` (`getProfileStats`, `compareProfiles`, `purgeHotCacheForUser`)
+- `apps/api/src/modules/psn/routes.ts` (`GET /v1/profiles/:psnId/stats`, `GET /v1/profiles/:psnId/compare/:targetPsnId`)
+- `apps/api/src/__tests__/api.integration.test.ts` (casos 2.4)
+
+### Resumo por Severidade (Item 2.4)
+
+| Severidade | Quantidade |
+| --- | ---: |
+| **Crítica** | 0 |
+| **Alta** | 0 |
+| **Média** | 1 |
+| **Baixa** | 1 |
+| **Total** | **2** |
+
+### Verificações de Conformidade
+
+1. **`GET /v1/profiles/:psnId/stats` (0 chamadas PSN, sem `accountId`, sem dados privados):**
+   - **0 chamadas à PSN:** Confirmado em `psn-service.ts` (linhas 641-792) — `getProfileStats` consulta apenas `snapshots.isOptedOut`, `cache.get`, `snapshots.getProfileSnapshot`, `snapshots.getTitlesSnapshot` e `snapshots.listTitleTrophiesSnapshots(..., 20)`, sem acionar `this.provider` nem `resolveProfileInternal`.
+   - **Sem vazamento de `accountId`:** Confirmado — `toPublicProfile` (`psn-service.ts`, linhas 666 e 677) remove `accountId` e `GetProfileStatsResponseSchema` (`packages/shared/src/contracts/v1/psn.ts`, linhas 149-161) não possui campo `accountId`.
+   - **Proteção de perfis privados/opt-out:** Confirmado — perfis em `optOut` retornam `403 PSN_PROFILE_PRIVATE` e disparam `purgeHotCacheForUser` (linhas 644-646 e 691-694); perfis com `privacy === "private"` ou sem `trophySummary` retornam antecipadamente com `trophySummary: null` e `stats: null` antes de ler snapshots de títulos ou troféus (linhas 696-709).
+2. **`GET /v1/profiles/:psnId/compare/:targetPsnId` (normalização, mesma conta, cache simétrico, orçamento PSN, 403 padronizado, rate limit, `optOut`):**
+   - **Normalização e mesma conta (`400`):** `CompareParamsSchema` (`routes.ts`, linhas 29-32) valida ambos os parâmetros com `PsnIdSchema` (`trim`, 3–16 chars, `^[a-zA-Z][a-zA-Z0-9_-]{2,15}$`); `compareProfiles` normaliza com `trim().toLowerCase()` (`psn-service.ts`, linhas 803-804) e rejeita com `DomainValidationError` (`400 VALIDATION_ERROR`) tanto quando `leftNorm === rightNorm` (linhas 806-808) quanto quando `profA.accountId === profB.accountId` (linhas 861-863).
+   - **Chave de cache simétrica:** `canonicalA`/`canonicalB` ordenados lexicograficamente geram `beplatinum:v1:compare:v1:${canonicalA}:${canonicalB}` e chave de *singleflight* `compare:${canonicalA}:${canonicalB}` (`psn-service.ts`, linhas 828-830 e 857), com `orientCompareData` invertendo `primary`/`secondary`, `leaders` e `commonGames` quando `isReversed` (`psn-service.ts`, linhas 71-94, 845 e 961).
+   - **Orçamento global PSN:** Todas as consultas reais passam por `resolveProfileInternal` e `getTitles` (sem `getTrophiesForTitle`), acionando `consumeGlobalBudgetOrTrip` (via `setBeforeUpstreamCallHook` em cada tentativa upstream no `PsnApiProvider` ou fallback direto) e `enforceMissQuota` (`psn-service.ts`, linhas 158-161, 303-308, 425-430).
+   - **Perfis privados/`optOut` e `403` padronizado:** Bloqueia `optOut` na entrada e na leitura do cache (`isOptedOut(canonicalA, accA) || isOptedOut(canonicalB, accB)`, linhas 810-815 e 837-843) e bloqueia `privacy === "private"` / `!trophySummary` (linhas 865-872) lançando `PsnProfilePrivateError` (`403 PSN_PROFILE_PRIVATE`, mensagem fixa em `error-handler.ts`, linhas 58-69, sem `accountId` nem indicação de qual perfil). `purgeHotCacheForUser` (`psn-service.ts`, linha 241) limpa `beplatinum:v1:compare:v1:` no `optOut()`.
+   - **Rate limit restrito por IP:** `psnCompareRateLimit` (`routes.ts`, linhas 48-51 e 178) aplica `max: Math.max(1, Math.min(psnRouteRateLimit.max, 8))` (`8 req/min` por IP).
+3. **Injection e Cache Poisoning:**
+   - `PsnIdSchema` impede caracteres delimitadores (`:`, `*`, espaços) nas chaves de cache; `PrismaSnapshotRepository.listTitleTrophiesSnapshots` (`apps/api/src/infra/cache.ts`, linhas 391-403) usa consulta parametrizada com `take: maxRows` (padrão `20`), e `InMemorySnapshotRepository.listTitleTrophiesSnapshots` (linhas 601-612) delimita prefixo `${accountId}:` e limita a `maxRows`.
+   - Todas as leituras de cache/snapshot em `/stats` e `/compare` validam o payload com `.safeParse(...)` (`CachedProfileInternalSchema`, `ProfileSchema`, `CachedTitlesPageSchema`, `CachedTrophiesPageSchema`, `CachedCompareInternalSchema`), descartando entradas inválidas.
+
+### Achados de Segurança (Item 2.4)
+
+### `API-2.4-01` — Amplificação de chamadas PSN em *cache miss* e busca redundante quando o primeiro perfil é privado em `/compare`
+- **Severidade:** `Média`
+- **Local:**
+  - `apps/api/src/modules/psn/psn-service.ts` (linhas 857-885)
+  - `apps/api/src/modules/psn/routes.ts` (linhas 48-51 e 175-201)
+- **Risco (OWASP API4):**
+  1. Em *cache miss* frio para ambos os perfis, uma única requisição `GET /v1/profiles/:psnId/compare/:targetPsnId` dispara sequencialmente 4 operações (`resolveProfileInternal(A)`, `resolveProfileInternal(B)`, `getTitles(A)`, `getTitles(B)`), gerando 4 incrementos em `enforceMissQuota` e até **8–10 chamadas upstream à PSN** no `PsnApiProvider`. Com `psnCompareRateLimit.max = 8/min` por IP e orçamento global padrão de `15/min`, 2 a 4 pares inéditos a partir de um único IP podem consumir todo o orçamento global da conta de serviço para todos os usuários antes do bloqueio por `missQuotaMax` (`15`).
+  2. As linhas 858-859 executam `resolveProfileInternal(canonicalB)` antes de verificar se `profA` já possui `privacy === "private"` ou `!trophySummary` (checagem realizada apenas nas linhas 865-872), desperdiçando até 4 chamadas à PSN quando `canonicalA` já é privado.
+- **Correção sugerida:**
+  - Verificar `profA.response.data.privacy === "private" || !profA.response.data.trophySummary` imediatamente após `resolveProfileInternal(canonicalA)` (antes de consultar `canonicalB`).
+  - Aplicar limite por IP mais restrito para *cache miss* na rota `/compare` (ex.: peso proporcional aos *misses* em `enforceMissQuota` ou teto dedicado menor por IP em `miss` frio).
+
+---
+
+### `API-2.4-02` — Normalização inconsistente de `PsnProfilePrivateError` em `resolveProfileInternal` no `/compare` e cobertura de testes para `optOut` / colisão de `accountId`
+- **Severidade:** `Baixa`
+- **Local:**
+  - `apps/api/src/modules/psn/psn-service.ts` (linhas 284, 313, 858-859 e 876-884)
+  - `apps/api/src/core/error-handler.ts` (linhas 20-25, 37-40 e 58-69)
+  - `apps/api/src/__tests__/api.integration.test.ts` (linhas 743-903)
+- **Risco (OWASP API3 / API8):**
+  1. Em `compareProfiles`, as chamadas `getTitles` normalizam `PsnProfilePrivateError` para `new PsnProfilePrivateError("compare")` (linhas 879-884), mas `resolveProfileInternal` (linhas 858-859) propaga `new PsnProfilePrivateError(psnId)` com o `psnId` em `err.message` (linhas 284 e 313). Hoje `fastifyErrorHandler` descarta `err.message` na resposta `403`, evitando vazamento ao cliente HTTP, porém o identificador permaneceria exposto caso um logger futuro registre `err.message` em respostas `403`.
+  2. `DomainValidationError` (`error-handler.ts`, linhas 38-40) repassa `err.message` ao corpo `400`; atualmente todas as chamadas usam literais fixos seguros (linhas 807 e 862), devendo-se manter essa regra para evitar vazamento futuro de entrada do usuário.
+  3. Os testes `2.4` em `api.integration.test.ts` não testam explicitamente `optOut()` sobre `/stats` e `/compare` nem a rejeição `400` para dois Online IDs distintos pertencentes ao mesmo `accountId`.
+- **Correção sugerida:**
+  - Envolver `resolveProfileInternal` em `compareProfiles` para também normalizar `PsnProfilePrivateError` para `"compare"` (ou evitar incluir `psnId` em `err.message` de `PsnProfilePrivateError`).
+  - Adicionar testes em `api.integration.test.ts` cobrindo `optOut()` em `/stats` e `/compare` (incluindo purga de `beplatinum:v1:compare:v1:*`) e colisão de `accountId` entre Online IDs diferentes.
+
+### Status Pós-Remediação Imediata (Item 2.4)
+- **`API-2.4-01`:** **Adiado para 2.5** *(parcialmente mitigado no 2.4)* — `compareProfiles` já valida `profA` privado imediatamente após `resolveProfileInternal(canonicalA)` antes de resolver `canonicalB` (com teste em `api.integration.test.ts`), e o limite `max: 8/min` + cota global já protegem a conta de serviço; o ajuste de peso proporcional de *miss* frio em `enforceMissQuota` fica registrado com status **adiado para 2.5** (aprovado).
+- **`API-2.4-02`:** **Corrigido** — `resolveProfileInternal` dentro de `compareProfiles` normaliza `PsnProfilePrivateError` para `"compare"` e foram adicionados testes em `api.integration.test.ts` para colisão de `accountId` (`400`) e `optOut()` sobre `/stats` e `/compare` (`403`).

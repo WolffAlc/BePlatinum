@@ -63,7 +63,7 @@ Para proteger cotas externas, reduzir latência e evitar consultas repetitivas, 
 | **Snapshots de Contingência (PostgreSQL)** | Perfis (`ProfileSnapshot`) e lista de jogos (`TitlesSnapshot`) | **Até 7 dias** (`expiresAt`) | Expurgo automático via `deleteExpiredSnapshots()` (`CLEANUP_INTERVAL_MS`), incluindo órfãos |
 | **Snapshots de Contingência (PostgreSQL)** | Troféus por título (`TitleTrophiesSnapshot`) | **Até 30 dias** (`expiresAt`; removido antes se o `ProfileSnapshot` associado expirar ou houver opt-out) | Expurgo automático via `deleteExpiredSnapshots()` e purga por `accountId` no `optOut()` |
 | **Logs Técnicos da API** | IP e metadados de requisição | **Até 90 dias** *(política recomendada para produção com anonimização de IP)* | Anonimização ou eliminação automática |
-| **Armazenamento no Dispositivo** | Cache em memória (React Query) e notas locais | Enquanto o app estiver instalado ou até limpeza manual pelo usuário | Apagado ao limpar dados ou desinstalar o app |
+| **Armazenamento no Dispositivo (Backlog / Notas)** | Itens do Roadmap/Backlog, dificuldade, tempo estimado, status, checklists e anotações pessoais em SQLite local (`beplatinum_backlog.db`) + cache em memória (React Query) | **Nunca enviados ao servidor.** Permanecem exclusivamente no aparelho enquanto o app estiver instalado ou até limpeza/exclusão pelo usuário | Apagado via botão *"Apagar tudo"* no Backlog, limpeza de dados ou desinstalação (`android.allowBackup=false`) |
 
 ### 5. Compartilhamento e Transferência Internacional de Dados
 
@@ -86,7 +86,8 @@ Qualquer titular de dados (incluindo proprietários de `psnId` consultados por t
 
 O BePlatinum adota medidas técnicas e administrativas proporcionais aos riscos, incluindo:
 - Comunicação exclusiva entre aplicativo e API sobre HTTPS/TLS em produção;
-- Validação estrita de entradas e saídas por schemas Zod;
+- Validação estrita de entradas e saídas por schemas Zod (incluindo arquivos JSON importados no backup local do Backlog, tratados como dado não confiável com limite de 512 KB e versão de schema `v1`);
+- **Armazenamento local do Roadmap/Backlog:** salvo exclusivamente no dispositivo em banco SQLite local **sem criptografia adicional em repouso** (protegido por sandbox do sistema operacional e `android.allowBackup=false`), adequado exclusivamente para metas de jogos, checklists e notas pessoais — nunca para senhas ou segredos. Ao exportar backup em arquivo `.json`, o app alerta o usuário de que o arquivo contém suas anotações em texto legível;
 - Cabeçalhos de segurança HTTP (`Helmet`), política restrita de CORS e limitação de taxa (`Rate Limit`);
 - Redação de segredos operacionais e tokens de serviço nos logs da aplicação;
 - Isolamento da integração externa atrás de camada adaptadora exclusiva no backend.

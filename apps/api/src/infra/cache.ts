@@ -227,6 +227,7 @@ export interface SnapshotRepository {
     payload: T,
     staleTtlSeconds: number,
   ): Promise<void>;
+  listTitleTrophiesSnapshots<T>(accountId: string, maxRows?: number): Promise<SnapshotRecord<T>[]>;
   isOptedOut(psnId: string, accountId?: string): Promise<boolean>;
   optOut(
     psnId: string,
@@ -385,6 +386,20 @@ export class PrismaSnapshotRepository implements SnapshotRepository {
         expiresAt,
       },
     });
+  }
+
+  async listTitleTrophiesSnapshots<T>(accountId: string, maxRows = 20): Promise<SnapshotRecord<T>[]> {
+    const now = new Date();
+    const rows = await this.prisma.titleTrophiesSnapshot.findMany({
+      where: { accountId, expiresAt: { gte: now } },
+      orderBy: { fetchedAt: "desc" },
+      take: maxRows,
+    });
+    return rows.map((row) => ({
+      payload: row.payload as T,
+      fetchedAt: row.fetchedAt,
+      expiresAt: row.expiresAt,
+    }));
   }
 
   async isOptedOut(psnId: string, accountId?: string): Promise<boolean> {
@@ -581,6 +596,19 @@ export class InMemorySnapshotRepository implements SnapshotRepository {
       fetchedAt: now,
       expiresAt: new Date(now.getTime() + staleTtlSeconds * 1000),
     });
+  }
+
+  async listTitleTrophiesSnapshots<T>(accountId: string, maxRows = 20): Promise<SnapshotRecord<T>[]> {
+    const now = Date.now();
+    const prefix = `${accountId}:`;
+    const result: SnapshotRecord<T>[] = [];
+    for (const [k, rec] of this.trophies.entries()) {
+      if (k.startsWith(prefix) && rec.expiresAt.getTime() >= now) {
+        result.push(rec as SnapshotRecord<T>);
+        if (result.length >= maxRows) break;
+      }
+    }
+    return result;
   }
 
   async isOptedOut(psnId: string, accountId?: string): Promise<boolean> {

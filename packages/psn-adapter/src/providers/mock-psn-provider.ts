@@ -116,6 +116,29 @@ export class MockPsnProvider implements PsnProvider {
       });
     }
 
+    if (psnId.toLowerCase() === "player_public_02") {
+      return mapRawProfileToDomain({
+        psnId: "player_public_02",
+        accountId: "anon-player_public_02",
+        isPlus: true,
+        isOfficiallyVerified: false,
+        country: "BR",
+        languages: ["pt-BR", "en"],
+        trophySummary: {
+          trophyLevel: 284,
+          trophyPoint: 68420,
+          progress: 48,
+          tier: 3,
+          earnedTrophies: {
+            platinum: 42,
+            gold: 188,
+            silver: 540,
+            bronze: 1620,
+          },
+        },
+      });
+    }
+
     const fixture = this.readJson<PublicProfileFixture>("profile-public.json");
     return mapRawProfileToDomain({
       psnId: fixture.accountProfile?.onlineId ?? psnId,
@@ -139,6 +162,20 @@ export class MockPsnProvider implements PsnProvider {
     const offset = options?.offset ?? 0;
     const limit = options?.limit ?? 25;
     const sliced = fixture.trophyTitles.slice(offset, offset + limit).map(mapRawTitleToDomain);
+
+    if (accountId === "anon-player_public_02") {
+      const varied = sliced.map((g, idx) => ({
+        ...g,
+        progressPercent: idx === 0 ? 94 : Math.max(12, (g.progressPercent + 17) % 100),
+        hasPlatinum: idx === 0 ? false : idx % 2 === 1,
+      }));
+      return {
+        totalItemCount: fixture.totalItemCount,
+        nextOffset: offset + limit < fixture.trophyTitles.length ? offset + limit : null,
+        previousOffset: offset > 0 ? Math.max(0, offset - limit) : null,
+        titles: varied,
+      };
+    }
 
     return {
       totalItemCount: fixture.totalItemCount,

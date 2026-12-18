@@ -9,6 +9,7 @@ export interface SearchInputProps {
   readonly placeholder?: string;
   readonly accessibilityLabel?: string;
   readonly maxLength?: number;
+  readonly onSubmitEditing?: () => void;
   readonly testID?: string;
 }
 
@@ -18,6 +19,7 @@ export function SearchInput({
   placeholder = "Buscar jogos ou troféus...",
   accessibilityLabel = "Campo de busca",
   maxLength = 120,
+  onSubmitEditing,
   testID,
 }: SearchInputProps): React.JSX.Element {
   const { theme } = useTheme();
@@ -45,6 +47,7 @@ export function SearchInput({
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
+        onSubmitEditing={onSubmitEditing}
         placeholder={placeholder}
         placeholderTextColor={theme.colors.text.muted}
         accessibilityLabel={accessibilityLabel}

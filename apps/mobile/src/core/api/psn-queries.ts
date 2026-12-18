@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type {
+  CompareProfilesResponse,
   Game,
   GetProfileResponse,
+  GetProfileStatsResponse,
   GetTitleTrophiesResponse,
   GetTitlesResponse,
   Trophy,
@@ -16,6 +18,8 @@ import type { GameMock, TrophyMock } from "@/mocks/types";
 interface DataSourceContextValue {
   readonly useMocks: boolean;
   readonly setUseMocks: (value: boolean) => void;
+  readonly activePsnId: string;
+  readonly setActivePsnId: (psnId: string) => void;
 }
 
 const DataSourceContext = createContext<DataSourceContextValue | null>(null);
@@ -26,6 +30,7 @@ export function DataSourceProvider({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const [useMocksState, setUseMocksState] = useState<boolean>(APP_CONFIG.defaultUseMocks);
+  const [activePsnId, setActivePsnId] = useState<string>(APP_CONFIG.defaultPsnId);
   const value = useMemo(
     () => ({
       useMocks: APP_CONFIG.isDev ? useMocksState : false,
@@ -33,8 +38,10 @@ export function DataSourceProvider({
         if (!APP_CONFIG.isDev) return;
         setUseMocksState(next);
       },
+      activePsnId,
+      setActivePsnId: (next: string) => setActivePsnId(next.trim()),
     }),
-    [useMocksState],
+    [activePsnId, useMocksState],
   );
   return React.createElement(DataSourceContext.Provider, { value }, children);
 }
@@ -45,6 +52,8 @@ export function useDataSource(): DataSourceContextValue {
   return {
     useMocks: APP_CONFIG.defaultUseMocks,
     setUseMocks: () => {},
+    activePsnId: APP_CONFIG.defaultPsnId,
+    setActivePsnId: () => {},
   };
 }
 
@@ -179,6 +188,154 @@ function mockTrophiesResponse(titleId: string): GetTitleTrophiesResponse {
   };
 }
 
+function mockProfileStatsResponse(psnId: string): GetProfileStatsResponse {
+  const mocks = loadDevMocks();
+  const profile = mocks?.userProfile;
+  const totals = profile?.trophyTotals ?? {
+    platinum: 0,
+    gold: 0,
+    silver: 0,
+    bronze: 0,
+    total: 0,
+  };
+  const total = Math.max(1, totals.total);
+  const pct = (v: number) => Number(((v / total) * 100).toFixed(1));
+  const games = mocks?.games ?? [];
+  const avgCompletion =
+    games.length > 0
+      ? Number(
+          (games.reduce((acc, g) => acc + g.progressPercent, 0) / games.length).toFixed(1),
+        )
+      : null;
+
+  return {
+    data: {
+      psnId,
+      isPlus: true,
+      isOfficiallyVerified: false,
+      country: "BR",
+      languages: ["pt-BR"],
+      privacy: "public",
+      trophySummary: {
+        level: profile?.level ?? 1,
+        progress: profile?.levelProgress ?? 0,
+        tier: 4,
+        earnedTrophies: {
+          platinum: totals.platinum,
+          gold: totals.gold,
+          silver: totals.silver,
+          bronze: totals.bronze,
+        },
+        totalEarned: totals.total,
+      },
+      stats: {
+        totalEarned: totals.total,
+        distributionPercent: {
+          platinum: pct(totals.platinum),
+          gold: pct(totals.gold),
+          silver: pct(totals.silver),
+          bronze: pct(totals.bronze),
+        },
+        cachedTitlesCount: games.length,
+        platinumGamesCount: games.filter((g) => g.hasPlatinum).length,
+        averageCompletionPercent: avgCompletion,
+        averageRarityPercent: profile?.avgRarity ?? null,
+        raritySampleCount: games.reduce((acc, g) => acc + g.trophies.length, 0),
+      },
+    },
+    meta: {
+      source: "mock",
+      cachedAt: new Date().toISOString(),
+      stale: false,
+      staleReason: null,
+    },
+  };
+}
+
+function mockCompareResponse(
+  primaryPsnId: string,
+  secondaryPsnId: string,
+): CompareProfilesResponse {
+  const mocks = loadDevMocks();
+  const mine = mocks?.userProfile;
+  const friend =
+    mocks?.friends.find((f) => f.psnId.toLowerCase() === secondaryPsnId.toLowerCase()) ??
+    mocks?.friends[0];
+  const myLevel = mine?.level ?? 300;
+  const myPlat = mine?.trophyTotals.platinum ?? 40;
+  const myTotal = mine?.trophyTotals.total ?? 1800;
+  const friendLevel = friend?.level ?? 250;
+  const friendPlat = friend?.trophyTotals.platinum ?? 30;
+  const friendTotal = friend?.trophyTotals.total ?? 1400;
+
+  return {
+    data: {
+      primary: {
+        psnId: primaryPsnId,
+        isPlus: true,
+        isOfficiallyVerified: false,
+        trophySummary: {
+          level: myLevel,
+          progress: mine?.levelProgress ?? 60,
+          earnedTrophies: {
+            platinum: myPlat,
+            gold: mine?.trophyTotals.gold ?? 150,
+            silver: mine?.trophyTotals.silver ?? 450,
+            bronze: mine?.trophyTotals.bronze ?? 1160,
+          },
+          totalEarned: myTotal,
+        },
+        cachedTitlesCount: mocks?.games.length ?? 0,
+        platinumGamesCount: mocks?.games.filter((g) => g.hasPlatinum).length ?? 0,
+        averageProgressPercent: mine?.completionRate ?? 74,
+      },
+      secondary: {
+        psnId: friend?.psnId ?? secondaryPsnId,
+        isPlus: true,
+        isOfficiallyVerified: false,
+        trophySummary: {
+          level: friendLevel,
+          progress: 50,
+          earnedTrophies: {
+            platinum: friendPlat,
+            gold: Math.round(friendTotal * 0.1),
+            silver: Math.round(friendTotal * 0.25),
+            bronze: Math.max(0, friendTotal - friendPlat - Math.round(friendTotal * 0.35)),
+          },
+          totalEarned: friendTotal,
+        },
+        cachedTitlesCount: mocks?.games.length ?? 0,
+        platinumGamesCount: friendPlat,
+        averageProgressPercent: friend?.completionRate ?? 68,
+      },
+      leaders: {
+        level: myLevel > friendLevel ? "primary" : myLevel < friendLevel ? "secondary" : "tie",
+        platinum: myPlat > friendPlat ? "primary" : myPlat < friendPlat ? "secondary" : "tie",
+        totalTrophies: myTotal > friendTotal ? "primary" : myTotal < friendTotal ? "secondary" : "tie",
+        averageProgress: "primary",
+      },
+      commonGames: (mocks?.games ?? []).slice(0, 4).map((g, idx) => ({
+        communicationId: `NPWR2108${idx}_00`,
+        serviceName: "trophy2" as const,
+        title: g.title,
+        platforms: [g.platform],
+        primaryProgressPercent: g.progressPercent,
+        secondaryProgressPercent: Math.max(15, g.progressPercent - 12),
+        primaryEarnedCount: g.earnedTrophies,
+        secondaryEarnedCount: Math.max(1, g.earnedTrophies - 5),
+        totalTrophies: g.totalTrophies,
+        leader: "primary" as const,
+      })),
+    },
+    meta: {
+      source: "mock",
+      cachedAt: new Date().toISOString(),
+      stale: false,
+      staleReason: null,
+    },
+  };
+}
+
 export function usePsnProfileQuery(psnId: string) {
   const { useMocks } = useDataSource();
   const normalized = psnId.trim();
@@ -236,6 +393,47 @@ export function usePsnTitleTrophiesQuery(
         limit: 50,
         offset: 0,
       });
+    },
+  });
+}
+
+export function usePsnProfileStatsQuery(psnId: string, enabled = true) {
+  const { useMocks } = useDataSource();
+  const normalized = psnId.trim();
+
+  return useQuery({
+    queryKey: ["psn", "stats", normalized, useMocks ? "mock" : "api"],
+    enabled: enabled && normalized.length >= 3,
+    retry: shouldRetryQuery,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      if (useMocks) return mockProfileStatsResponse(normalized);
+      return bePlatinumApi.getProfileStats(normalized);
+    },
+  });
+}
+
+export function usePsnCompareQuery(
+  primaryPsnId: string,
+  secondaryPsnId: string,
+  enabled = true,
+) {
+  const { useMocks } = useDataSource();
+  const normA = primaryPsnId.trim();
+  const normB = secondaryPsnId.trim();
+
+  return useQuery({
+    queryKey: ["psn", "compare", normA.toLowerCase(), normB.toLowerCase(), useMocks ? "mock" : "api"],
+    enabled:
+      enabled &&
+      normA.length >= 3 &&
+      normB.length >= 3 &&
+      normA.toLowerCase() !== normB.toLowerCase(),
+    retry: shouldRetryQuery,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      if (useMocks) return mockCompareResponse(normA, normB);
+      return bePlatinumApi.compareProfiles(normA, normB);
     },
   });
 }

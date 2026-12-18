@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { GameSchema, TrophyServiceNameSchema } from "../../domain/game";
-import { ProfileSchema } from "../../domain/profile";
-import { TrophySchema } from "../../domain/trophy";
+import { GameSchema, PlatformSchema, TrophyServiceNameSchema } from "../../domain/game";
+import { ProfilePrivacySchema, ProfileSchema } from "../../domain/profile";
+import { TrophySchema, TrophySummarySchema } from "../../domain/trophy";
 import { FeatureFlagKeySchema } from "../../flags/feature-flags";
 
 /**
@@ -126,3 +126,81 @@ export const ApiErrorResponseSchema = z.object({
   }),
 });
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponseSchema>;
+
+export const TrophyDistributionPercentSchema = z.object({
+  platinum: z.number().min(0).max(100),
+  gold: z.number().min(0).max(100),
+  silver: z.number().min(0).max(100),
+  bronze: z.number().min(0).max(100),
+});
+export type TrophyDistributionPercent = z.infer<typeof TrophyDistributionPercentSchema>;
+
+export const ProfileStatsPayloadSchema = z.object({
+  totalEarned: z.number().int().min(0),
+  distributionPercent: TrophyDistributionPercentSchema,
+  cachedTitlesCount: z.number().int().min(0),
+  platinumGamesCount: z.number().int().min(0),
+  averageCompletionPercent: z.number().min(0).max(100).nullable(),
+  averageRarityPercent: z.number().min(0).max(100).nullable(),
+  raritySampleCount: z.number().int().min(0),
+});
+export type ProfileStatsPayload = z.infer<typeof ProfileStatsPayloadSchema>;
+
+export const GetProfileStatsResponseSchema = z.object({
+  data: z.object({
+    psnId: z.string().min(3).max(16),
+    isPlus: z.boolean(),
+    isOfficiallyVerified: z.boolean(),
+    country: z.string().min(2).max(5).nullable(),
+    languages: z.array(z.string().min(1).max(16)).max(10),
+    privacy: ProfilePrivacySchema,
+    trophySummary: TrophySummarySchema.nullable(),
+    stats: ProfileStatsPayloadSchema.nullable(),
+  }),
+  meta: CacheMetaSchema,
+});
+export type GetProfileStatsResponse = z.infer<typeof GetProfileStatsResponseSchema>;
+
+export const CompareSideSchema = z.enum(["primary", "secondary", "tie"]);
+export type CompareSide = z.infer<typeof CompareSideSchema>;
+
+export const CompareParticipantSchema = z.object({
+  psnId: z.string().min(3).max(16),
+  isPlus: z.boolean(),
+  isOfficiallyVerified: z.boolean(),
+  trophySummary: TrophySummarySchema,
+  cachedTitlesCount: z.number().int().min(0),
+  platinumGamesCount: z.number().int().min(0),
+  averageProgressPercent: z.number().min(0).max(100),
+});
+export type CompareParticipant = z.infer<typeof CompareParticipantSchema>;
+
+export const CompareCommonGameSchema = z.object({
+  communicationId: TitleIdSchema,
+  serviceName: TrophyServiceNameSchema,
+  title: z.string().min(1),
+  platforms: z.array(PlatformSchema).min(1).max(8),
+  primaryProgressPercent: z.number().min(0).max(100),
+  secondaryProgressPercent: z.number().min(0).max(100),
+  primaryEarnedCount: z.number().int().min(0),
+  secondaryEarnedCount: z.number().int().min(0),
+  totalTrophies: z.number().int().min(0),
+  leader: CompareSideSchema,
+});
+export type CompareCommonGame = z.infer<typeof CompareCommonGameSchema>;
+
+export const CompareProfilesResponseSchema = z.object({
+  data: z.object({
+    primary: CompareParticipantSchema,
+    secondary: CompareParticipantSchema,
+    leaders: z.object({
+      level: CompareSideSchema,
+      platinum: CompareSideSchema,
+      totalTrophies: CompareSideSchema,
+      averageProgress: CompareSideSchema,
+    }),
+    commonGames: z.array(CompareCommonGameSchema).max(100),
+  }),
+  meta: CacheMetaSchema,
+});
+export type CompareProfilesResponse = z.infer<typeof CompareProfilesResponseSchema>;

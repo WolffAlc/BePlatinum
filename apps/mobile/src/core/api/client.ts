@@ -1,10 +1,14 @@
 import { z } from "zod";
 import {
   ApiErrorResponseSchema,
+  CompareProfilesResponseSchema,
   GetProfileResponseSchema,
+  GetProfileStatsResponseSchema,
   GetTitleTrophiesResponseSchema,
   GetTitlesResponseSchema,
+  type CompareProfilesResponse,
   type GetProfileResponse,
+  type GetProfileStatsResponse,
   type GetTitleTrophiesResponse,
   type GetTitlesResponse,
   type TrophyServiceName,
@@ -153,6 +157,20 @@ export const bePlatinumApi = {
     return fetchAndParse(
       `/v1/profiles/${encodeURIComponent(psnId)}/titles/${encodeURIComponent(titleId)}/trophies?${qs.toString()}`,
       GetTitleTrophiesResponseSchema,
+    );
+  },
+
+  getProfileStats(psnId: string): Promise<GetProfileStatsResponse> {
+    return fetchAndParse(
+      `/v1/profiles/${encodeURIComponent(psnId)}/stats`,
+      GetProfileStatsResponseSchema,
+    );
+  },
+
+  compareProfiles(psnId: string, targetPsnId: string): Promise<CompareProfilesResponse> {
+    return fetchAndParse(
+      `/v1/profiles/${encodeURIComponent(psnId)}/compare/${encodeURIComponent(targetPsnId)}`,
+      CompareProfilesResponseSchema,
     );
   },
 };

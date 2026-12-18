@@ -3,6 +3,7 @@ export * from "./filter-chip";
 export * from "./game-card";
 export * from "./global-states";
 export * from "./header";
+export * from "./illustrations";
 export * from "./platinum-unlock-animation";
 export * from "./profile-header";
 export * from "./progress-bar";

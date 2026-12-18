@@ -739,4 +739,220 @@ describe("Red Team Remediation Verification (RT-01..RT-12)", () => {
     expect(second.json().meta.source).toBe("cache");
     await app.close();
   });
+
+  it("2.4: /stats computes profile stats strictly from cache/snapshots with zero PSN calls", async () => {
+    const base = new MockPsnProvider();
+    let providerCalls = 0;
+    const counted: PsnProvider = {
+      providerName: base.providerName,
+      getAuthHealth: () => base.getAuthHealth(),
+      getProfile: async (psnId) => {
+        providerCalls += 1;
+        return base.getProfile(psnId);
+      },
+      getTitles: async (acc, opts) => {
+        providerCalls += 1;
+        return base.getTitles(acc, opts);
+      },
+      getTrophiesForTitle: async (acc, titleId, opts) => {
+        providerCalls += 1;
+        return base.getTrophiesForTitle(acc, titleId, opts);
+      },
+    };
+
+    const app = await buildApp({ psnProvider: counted });
+
+    // Sem cache prévio: /stats retorna 404 sem acionar a PSN
+    const uncachedStats = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/player_public_01/stats",
+    });
+    expect(uncachedStats.statusCode).toBe(404);
+    expect(providerCalls).toBe(0);
+
+    // Popula perfil + jogos + troféus de 1 jogo em cache/snapshot
+    await app.inject({ method: "GET", url: "/v1/profiles/player_public_01" });
+    await app.inject({ method: "GET", url: "/v1/profiles/player_public_01/titles?limit=25&offset=0" });
+    await app.inject({
+      method: "GET",
+      url: "/v1/profiles/player_public_01/titles/NPWR21085_00/trophies?limit=50&offset=0",
+    });
+    const callsBeforeStats = providerCalls;
+    expect(callsBeforeStats).toBe(3);
+
+    const statsRes = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/player_public_01/stats",
+    });
+    expect(statsRes.statusCode).toBe(200);
+    expect(providerCalls).toBe(callsBeforeStats);
+    const body = statsRes.json();
+    expect(body.data.stats.totalEarned).toBeGreaterThan(0);
+    expect(body.data.stats.cachedTitlesCount).toBeGreaterThan(0);
+    expect(body.data.stats.raritySampleCount).toBeGreaterThan(0);
+    expect(body.data.stats.averageRarityPercent).not.toBeNull();
+    expect(JSON.stringify(body)).not.toContain("accountId");
+
+    // Perfil privado já em cache retorna 200 privacy="private" e stats=null sem chamar PSN
+    await app.inject({ method: "GET", url: "/v1/profiles/priv_player_01" });
+    const callsBeforePrivStats = providerCalls;
+    const privStats = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/priv_player_01/stats",
+    });
+    expect(privStats.statusCode).toBe(200);
+    expect(privStats.json().data.privacy).toBe("private");
+    expect(privStats.json().data.stats).toBeNull();
+    expect(providerCalls).toBe(callsBeforePrivStats);
+
+    await app.close();
+  });
+
+  it("2.4: /compare validates equal IDs (400), shares symmetric cache, blocks private profiles (403) and enforces stricter rate limit", async () => {
+    const base = new MockPsnProvider();
+    let profileCalls = 0;
+    let titlesCalls = 0;
+    let trophyCalls = 0;
+    const tracked: PsnProvider = {
+      providerName: base.providerName,
+      getAuthHealth: () => base.getAuthHealth(),
+      getProfile: async (psnId) => {
+        profileCalls += 1;
+        return base.getProfile(psnId);
+      },
+      getTitles: async (acc, opts) => {
+        titlesCalls += 1;
+        return base.getTitles(acc, opts);
+      },
+      getTrophiesForTitle: async (acc, titleId, opts) => {
+        trophyCalls += 1;
+        return base.getTrophiesForTitle(acc, titleId, opts);
+      },
+    };
+
+    const app = await buildApp({ psnProvider: tracked });
+
+    // Rejeita mesma conta com diferença de caixa/espaço (400) e 0 chamadas PSN
+    const sameRes = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/player_public_01/compare/%20PLAYER_PUBLIC_01%20",
+      remoteAddress: "198.51.100.10",
+    });
+    expect(sameRes.statusCode).toBe(400);
+    expect(sameRes.json().error.code).toBe("VALIDATION_ERROR");
+    expect(profileCalls + titlesCalls + trophyCalls).toBe(0);
+
+    // Compara A vs B: apenas perfil + títulos (0 chamadas de troféus individuais), sem accountId
+    const cmp1 = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/player_public_01/compare/player_public_02",
+      remoteAddress: "198.51.100.10",
+    });
+    expect(cmp1.statusCode).toBe(200);
+    const body1 = cmp1.json();
+    expect(body1.data.primary.psnId).toBe("player_public_01");
+    expect(body1.data.secondary.psnId).toBe("player_public_02");
+    expect(body1.data.commonGames.length).toBeGreaterThan(0);
+    expect(trophyCalls).toBe(0);
+    expect(profileCalls).toBe(2);
+    expect(titlesCalls).toBe(2);
+    expect(JSON.stringify(body1)).not.toContain("accountId");
+
+    // Chave de cache simétrica: B vs A não chama PSN novamente e inverte os lados corretamente
+    const cmpReversed = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/player_public_02/compare/player_public_01",
+      remoteAddress: "198.51.100.10",
+    });
+    expect(cmpReversed.statusCode).toBe(200);
+    const bodyReversed = cmpReversed.json();
+    expect(bodyReversed.meta.source).toBe("cache");
+    expect(bodyReversed.data.primary.psnId).toBe("player_public_02");
+    expect(bodyReversed.data.secondary.psnId).toBe("player_public_01");
+    expect(bodyReversed.data.leaders.level).toBe("secondary");
+    expect(profileCalls).toBe(2);
+    expect(titlesCalls).toBe(2);
+
+    // Perfil privado em um dos lados retorna 403 padronizado
+    const privCmp = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/player_public_01/compare/priv_player_01",
+      remoteAddress: "198.51.100.11",
+    });
+    expect(privCmp.statusCode).toBe(403);
+    expect(privCmp.json().error.code).toBe("PSN_PROFILE_PRIVATE");
+    expect(JSON.stringify(privCmp.json())).not.toContain("accountId");
+
+    // Limite por IP mais restrito na rota /compare (max 8/min vs 30/min nas demais rotas; 3 chamadas já feitas acima)
+    for (let i = 0; i < 5; i += 1) {
+      const ok = await app.inject({
+        method: "GET",
+        url: "/v1/profiles/player_public_01/compare/player_public_02",
+        remoteAddress: "198.51.100.10",
+      });
+      expect(ok.statusCode).toBe(200);
+    }
+    const rateLimited = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/player_public_01/compare/player_public_02",
+      remoteAddress: "198.51.100.10",
+    });
+    expect(rateLimited.statusCode).toBe(429);
+
+    await app.close();
+  });
+
+  it("2.4 (API-2.4-01/02): /compare short-circuits private primary, rejects colliding accountId (400) and respects optOut", async () => {
+    const base = new MockPsnProvider();
+    let getProfileCount = 0;
+    const collisionProvider: PsnProvider = {
+      providerName: base.providerName,
+      getAuthHealth: () => base.getAuthHealth(),
+      getProfile: async (psnId) => {
+        getProfileCount += 1;
+        // Dois IDs distintos que resolvem para o mesmo accountId
+        if (psnId.toLowerCase() === "alias_a" || psnId.toLowerCase() === "alias_b") {
+          const p = await base.getProfile("player_public_01");
+          return { ...p, psnId };
+        }
+        return base.getProfile(psnId);
+      },
+      getTitles: (acc, opts) => base.getTitles(acc, opts),
+      getTrophiesForTitle: (acc, titleId, opts) => base.getTrophiesForTitle(acc, titleId, opts),
+    };
+
+    const cache = new InMemoryCacheStore();
+    const snapshots = new InMemorySnapshotRepository();
+    const psnService = new CachedPsnService(collisionProvider, cache, snapshots);
+    const app = await buildApp({ psnProvider: collisionProvider, cacheStore: cache, snapshotRepo: snapshots });
+
+    // API-2.4-01: priv_player_01 ordena antes de zzz_public_01 -> curto-circuito evita buscar perfil B
+    const callsBeforePriv = getProfileCount;
+    const privFirst = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/zzz_public_01/compare/priv_player_01",
+      remoteAddress: "198.51.100.21",
+    });
+    expect(privFirst.statusCode).toBe(403);
+    expect(getProfileCount - callsBeforePriv).toBe(1);
+
+    // Colisão de accountId entre dois Online IDs diferentes retorna 400
+    const collideRes = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/alias_a/compare/alias_b",
+      remoteAddress: "198.51.100.22",
+    });
+    expect(collideRes.statusCode).toBe(400);
+    expect(collideRes.json().error.code).toBe("VALIDATION_ERROR");
+
+    // optOut invalida /stats e /compare já em cache
+    await app.inject({ method: "GET", url: "/v1/profiles/player_public_01/compare/player_public_02", remoteAddress: "198.51.100.23" });
+    await psnService.optOut("player_public_01", "lgpd_test");
+    const afterOptStats = await app.inject({ method: "GET", url: "/v1/profiles/player_public_01/stats", remoteAddress: "198.51.100.24" });
+    expect(afterOptStats.statusCode).toBe(403);
+    const afterOptCmp = await app.inject({ method: "GET", url: "/v1/profiles/player_public_01/compare/player_public_02", remoteAddress: "198.51.100.24" });
+    expect(afterOptCmp.statusCode).toBe(403);
+
+    await app.close();
+  });
 });

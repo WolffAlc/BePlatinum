@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useTheme } from "@beplatinum/design-tokens";
+import { triggerHaptic } from "@/core/haptics";
 import { Button } from "./button";
 import { TrophyIcon } from "./trophy-icon";
 
@@ -38,6 +39,7 @@ export function PlatinumUnlockAnimation({
   const cardOpacity = useSharedValue(0);
   const ringScale = useSharedValue(0.8);
   const ringOpacity = useSharedValue(0);
+  const sparkleBurst = useSharedValue(0);
 
   useEffect(() => {
     if (!visible) {
@@ -45,14 +47,18 @@ export function PlatinumUnlockAnimation({
       cardOpacity.value = 0;
       ringScale.value = 0.8;
       ringOpacity.value = 0;
+      sparkleBurst.value = 0;
       return;
     }
+
+    void triggerHaptic("success");
 
     if (reducedMotion) {
       cardScale.value = 1;
       cardOpacity.value = 1;
       ringScale.value = 1;
       ringOpacity.value = 0.35;
+      sparkleBurst.value = 0;
       return;
     }
 
@@ -70,12 +76,20 @@ export function PlatinumUnlockAnimation({
       120,
       withTiming(1.45, { duration: 920, easing: Easing.out(Easing.quad) }),
     );
+    sparkleBurst.value = withDelay(
+      100,
+      withSequence(
+        withTiming(1, { duration: 360, easing: Easing.out(Easing.cubic) }),
+        withTiming(0, { duration: 540, easing: Easing.in(Easing.quad) }),
+      ),
+    );
   }, [
     cardOpacity,
     cardScale,
     reducedMotion,
     ringOpacity,
     ringScale,
+    sparkleBurst,
     theme.animation.duration.normal,
     visible,
   ]);
@@ -88,6 +102,21 @@ export function PlatinumUnlockAnimation({
   const ringAnimatedStyle = useAnimatedStyle(() => ({
     opacity: ringOpacity.value,
     transform: [{ scale: ringScale.value }],
+  }));
+
+  const sparkleTopStyle = useAnimatedStyle(() => ({
+    opacity: sparkleBurst.value,
+    transform: [{ translateY: -22 * sparkleBurst.value }, { scale: 0.7 + 0.5 * sparkleBurst.value }],
+  }));
+
+  const sparkleLeftStyle = useAnimatedStyle(() => ({
+    opacity: sparkleBurst.value,
+    transform: [{ translateX: -32 * sparkleBurst.value }, { translateY: -10 * sparkleBurst.value }],
+  }));
+
+  const sparkleRightStyle = useAnimatedStyle(() => ({
+    opacity: sparkleBurst.value,
+    transform: [{ translateX: 32 * sparkleBurst.value }, { translateY: -10 * sparkleBurst.value }],
   }));
 
   return (
@@ -119,6 +148,27 @@ export function PlatinumUnlockAnimation({
           ]}
         >
           <View style={styles.crestContainer}>
+            <Animated.View
+              style={[
+                styles.sparkleDot,
+                { backgroundColor: theme.colors.brand.accent },
+                sparkleTopStyle,
+              ]}
+            />
+            <Animated.View
+              style={[
+                styles.sparkleDot,
+                { backgroundColor: theme.colors.trophy.platinum },
+                sparkleLeftStyle,
+              ]}
+            />
+            <Animated.View
+              style={[
+                styles.sparkleDot,
+                { backgroundColor: theme.colors.trophy.gold },
+                sparkleRightStyle,
+              ]}
+            />
             <Animated.View
               style={[
                 styles.pulseRing,
@@ -209,6 +259,13 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: 999,
     borderWidth: 2,
+  },
+  sparkleDot: {
+    position: "absolute",
+    width: 8,
+    height: 8,
+    borderRadius: 2,
+    transform: [{ rotate: "45deg" }],
   },
   crestBadge: {
     width: 80,

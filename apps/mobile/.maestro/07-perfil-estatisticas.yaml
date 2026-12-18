@@ -1,0 +1,34 @@
+appId: ${MAESTRO_APP_ID:-host.exp.exponent}
+---
+- launchApp
+- tapOn:
+    id: "tab-profile"
+- assertVisible: "Perfil & Estatísticas"
+- tapOn:
+    id: "profile-psn-input"
+- eraseText: 32
+- inputText: "player_public_01"
+- hideKeyboard
+- tapOn:
+    id: "profile-search-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-stats-card"
+    timeout: 15000
+- assertVisible: "Total de Troféus"
+- assertVisible: "Distribuição por tipo de troféu"
+- assertVisible: "Aplicativo não afiliado à Sony Interactive Entertainment."
+
+# Valida estado privado na aba Perfil
+- tapOn:
+    id: "profile-psn-input"
+- eraseText: 32
+- inputText: "priv_player_01"
+- hideKeyboard
+- tapOn:
+    id: "profile-search-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-private-state"
+    timeout: 15000
+- assertVisible: "Perfil privado"

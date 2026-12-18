@@ -17,17 +17,27 @@ export class FeatureDisabledError extends Error {
   }
 }
 
+export class DomainValidationError extends Error {
+  constructor(message = "Parâmetros inválidos na requisição.") {
+    super(message);
+    this.name = "DomainValidationError";
+  }
+}
+
 export function mapErrorToResponse(err: unknown): {
   statusCode: number;
   body: ApiErrorResponse;
 } {
-  if (err instanceof ZodError || (err as FastifyError)?.validation) {
+  if (err instanceof ZodError || err instanceof DomainValidationError || (err as FastifyError)?.validation) {
     return {
       statusCode: 400,
       body: {
         error: {
           code: "VALIDATION_ERROR",
-          message: "Parâmetros inválidos na requisição.",
+          message:
+            err instanceof DomainValidationError
+              ? err.message
+              : "Parâmetros inválidos na requisição.",
         },
       },
     };

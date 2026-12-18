@@ -213,3 +213,78 @@ Durante a inspeção estática dos arquivos do cliente mobile, foram confirmados
 - [ ] **Proteção do bundle e binário:** Garantir `jsEngine: "hermes"` (bytecode Hermes), **R8/ProGuard** (`enableProguardInReleaseBuilds: true` e `enableShrinkResourcesInReleaseBuilds: true` no Android) e não inclusão de sourcemaps públicos no artefato final.
 - [ ] **Integridade de OTA (EAS Update):** Caso OTA seja habilitado, exigir `runtimeVersion` consistente e **EAS Update Code Signing** obrigatório com chave privada protegida fora do repositório.
 - [ ] **Mensagens de erro seguras:** Exibir apenas erros mapeados e amigáveis na UI (sem stack traces, códigos internos ou mensagens brutas de exceção).
+
+---
+
+## Revisão Focada — Item 2.4 (2026-12-18)
+
+- **Escopo auditado:** Alterações do item 2.4 (`apps/mobile/package.json`, `apps/mobile/app.json`, `packages/shared/src/domain/backlog.ts`, `apps/mobile/src/core/storage/backlog-db.ts`, `apps/mobile/src/core/storage/backlog-backup.ts`, `apps/mobile/src/core/api/client.ts`, `apps/mobile/src/core/api/error-copy.ts`, `apps/mobile/src/core/api/psn-queries.ts`, `apps/mobile/src/core/config.ts`, `apps/mobile/src/features/roadmap/roadmap-screen.tsx`, `apps/mobile/src/features/profile/profile-screen.tsx`, `apps/mobile/src/features/friends/friends-screen.tsx`, `apps/mobile/src/app/dev/components.tsx`, `apps/mobile/src/features/dev/components-gallery-screen.tsx`, `docs/privacidade.md`).
+- **Resumo da Revisão Focada (Item 2.4):**
+
+| Severidade | Quantidade |
+| --- | :---: |
+| Crítica | 0 |
+| Alta | 0 |
+| Média | 0 |
+| Baixa | 3 |
+| **Total** | **3** |
+
+### Conformidades Comprovadas
+
+1. **SQLite local (`apps/mobile/src/core/storage/backlog-db.ts`, `apps/mobile/app.json`):**
+   - **Consultas parametrizadas:** Todas as operações com entrada dinâmica (`listItems`, `createItem`, `updateItemFields`, `addStep`, `toggleStep`, `deleteItem`, `replaceAllFromBackup`) utilizam placeholders `?` com array de parâmetros vinculado (linhas 140–436), sem interpolação de entrada do usuário em SQL.
+   - **Migração versionada:** `runMigrations` habilita `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`, consulta `PRAGMA user_version` (linhas 46–48), executa DDL idempotente (`CREATE TABLE IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS`) e grava `PRAGMA user_version = 1` (linhas 50–76).
+   - **Backup Android desabilitado:** `apps/mobile/app.json` linha 17 define explicitamente `"allowBackup": false`.
+   - **Ausência de tokens/segredos no SQLite:** As tabelas `backlog_items` e `backlog_steps` armazenam apenas metas de jogos, status, progresso, etapas e notas pessoais; nenhum cookie `npsso`, token de sessão ou credencial é gravado. As novas dependências (`expo-sqlite`, `expo-haptics`, `expo-file-system`, `expo-sharing`, `expo-document-picker`) estão restritas ao fluxo local do Backlog/UI.
+2. **Importação e aviso de backup (`packages/shared/src/domain/backlog.ts`, `apps/mobile/src/core/storage/backlog-backup.ts`, `apps/mobile/src/features/roadmap/roadmap-screen.tsx`):**
+   - **Limite de tamanho:** `BACKLOG_BACKUP_MAX_BYTES = 512 * 1024` (512 KB) é verificado em `importBacklogBackup` quando `asset.size` está presente (`backlog-backup.ts:95`) e de forma autoritativa em bytes UTF-8 por `parseBacklogBackupJson` (`backlog.ts:75-84`).
+   - **Proteção contra prototype pollution:** `hasForbiddenKeys` (`backlog.ts:50-65, 93-95`) rejeita chaves `"__proto__"`, `"constructor"` e `"prototype"` antes do parse Zod.
+   - **Versão de schema e validação Zod:** `BacklogBackupV1Schema` exige `schemaVersion: z.literal(1)`, `app: z.literal("beplatinum")`, `exportedAt: z.string().datetime()`, limites de coleção (`max(200)` itens, `max(100)` passos/item, `notes.max(2000)`) e padrão estrito de `titleId` (`^NPWR\d{5}_\d{2}$`).
+   - **Aviso na UI sobre notas em texto claro:** Exibido no card informativo da tela (`roadmap-screen.tsx:263-274`), no rótulo do campo de notas (`roadmap-screen.tsx:731`), no banner pós-exportação (`roadmap-screen.tsx:187`), no título do diálogo de compartilhamento (`backlog-backup.ts:69`) e na seção de privacidade do Perfil (`profile-screen.tsx:450-451`).
+3. **Documentação de privacidade (`docs/privacidade.md`):**
+   - Declara explicitamente nas linhas 66 e 89–90 que o banco SQLite local (`beplatinum_backlog.db`) **não possui criptografia adicional em repouso** (protegido por sandbox do SO e `android.allowBackup=false`), que os dados do Backlog **nunca são enviados ao servidor** e que o arquivo `.json` exportado contém anotações em texto legível.
+4. **URLs `http://` e controles `MOCK_*` / dev-only:**
+   - **Zero `http://` fora de dev:** `apps/mobile/src/core/config.ts` (linhas 4–21) restringe o fallback `http://localhost:3333` a `IS_DEV`, exige `https://` em `ApiBaseUrlSchema` quando `!IS_DEV`, `client.ts:54-59` bloqueia requisições sem `apiBaseUrl` válido e `app.json:46` define `android.usesCleartextTraffic: false`. Nenhuma outra string `http://` foi encontrada em `apps/mobile/src/`.
+   - **Trava de runtime em `USE_MOCKS` e `/dev/components`:** `psn-queries.ts:36-40` trava `useMocks` em `false` e transforma `setUseMocks` em no-op quando `!APP_CONFIG.isDev`; `config.ts:23, 30` zera `defaultPsnId` e `defaultUseMocks` fora de dev; `profile-screen.tsx:411-418` e `_layout.tsx:71` condicionam a rota `/dev/components` a `__DEV__`; e `dev/components.tsx:6-8` redireciona para `/` se `!__DEV__`.
+   - **Tratamento padronizado de erros:** `profile-screen.tsx:128` e `friends-screen.tsx:145` utilizam `mapApiErrorToCopy` (`error-copy.ts`), evitando exposição de stack traces.
+
+### Achados de Segurança (Item 2.4)
+
+#### MOB-24-01 — Endurecimento de schema estrito, unicidade de IDs e tratamento de erro na importação de backup
+- **Severidade:** Baixa
+- **Referência MASVS:** `MASVS-CODE-4`, `MASVS-STORAGE-2`
+- **Local:**
+  - `packages/shared/src/domain/backlog.ts`, linhas 12–47 (`BacklogStepSchema`, `BacklogItemSchema`, `BacklogBackupV1Schema`)
+  - `apps/mobile/src/core/storage/backlog-backup.ts`, linhas 95–108 (`asset.size` opcional antes de `pickedFile.text()`)
+  - `apps/mobile/src/features/roadmap/roadmap-screen.tsx`, linhas 195–210 (`handleImport` chamando `backlogStorage.replaceAllFromBackup(res.items)` sem `try/catch`)
+- **Risco:** `BacklogBackupV1Schema` utiliza `z.object(...)` padrão (que descarta chaves desconhecidas em vez de rejeitar arquivos fora do contrato estrito com `.strict()`) e não valida unicidade de `item.id` nem `step.id`. Um JSON não confiável contendo dois itens com o mesmo `id` passa por `parseBacklogBackupJson`, dispara `UNIQUE constraint failed` no `INSERT` em `backlog-db.ts:404-435` (revertido com segurança pela transação SQLite) e gera uma rejeição de promise não tratada em `handleImport` em vez de feedback amigável. Adicionalmente, caso `DocumentPicker` retorne `asset.size === undefined`, `pickedFile.text()` carrega o arquivo inteiro em memória antes da validação de 512 KB.
+- **Correção sugerida:**
+  1. Aplicar `.strict()` em `BacklogStepSchema`, `BacklogItemSchema` e `BacklogBackupV1Schema` e validar unicidade de `item.id` e `step.id` via `.superRefine(...)`.
+  2. Verificar `pickedFile.size` (quando disponível na instância `File` de `expo-file-system`) antes de chamar `pickedFile.text()` em `importBacklogBackup`.
+  3. Envolver `backlogStorage.replaceAllFromBackup(res.items)` (e demais operações de escrita em `RoadmapScreen`) em `try/catch` exibindo `setFeedbackMessage({ ok: false, ... })`.
+
+---
+
+#### MOB-24-02 — Arquivo temporário de backup exportado em `Paths.cache` sem remoção após compartilhamento
+- **Severidade:** Baixa
+- **Referência MASVS:** `MASVS-STORAGE-2`
+- **Local:**
+  - `apps/mobile/src/core/storage/backlog-backup.ts`, linhas 58–75 (`new File(Paths.cache, ...)` seguido de `Sharing.shareAsync(file.uri, ...)`)
+- **Risco:** Ao exportar o Backlog, um arquivo `.json` contendo anotações pessoais em texto claro é gravado em `Paths.cache` com timestamp (`beplatinum-backlog-${Date.now()}.json`) e nunca é removido após o retorno de `Sharing.shareAsync` ou em falhas subsequentes. Embora protegido pelo sandbox do aplicativo e por `android.allowBackup=false`, múltiplos backups permanecem acumulados no diretório de cache do app por tempo indeterminado.
+- **Correção sugerida:** Sobrescrever um nome fixo ou remover o arquivo temporário em bloco `finally` após o encerramento de `Sharing.shareAsync` (quando suportado pelo fluxo de compartilhamento da plataforma, ou limpando arquivos `beplatinum-backlog-*.json` antigos no cache antes/depois da exportação).
+
+---
+
+#### MOB-24-03 — Import estático de `MOCK_GAMES` e `MOCK_USER_PROFILE` na rota `/dev/components` mantém `src/mocks/data.ts` no bundle de produção
+- **Severidade:** Baixa
+- **Referência MASVS:** `MASVS-CODE-2`, `MASVS-RESILIENCE-3`
+- **Local:**
+  - `apps/mobile/src/app/dev/components.tsx`, linha 3 (`import { ComponentsGalleryScreen } from "@/features/dev/components-gallery-screen";`)
+  - `apps/mobile/src/features/dev/components-gallery-screen.tsx`, linha 26 (`import { MOCK_GAMES, MOCK_USER_PROFILE } from "@/mocks/data";`)
+- **Risco:** Embora a rota `/dev/components` esteja bloqueada em runtime fora de desenvolvimento (`_layout.tsx:71` e `Redirect` em `dev/components.tsx:6-8`), os imports estáticos no topo do arquivo da rota impedem que o Metro remova `ComponentsGalleryScreen` e `src/mocks/data.ts` por tree-shaking em produção, mantendo dados `MOCK_*` compilados no bytecode Hermes final.
+- **Correção sugerida:** Em `apps/mobile/src/app/dev/components.tsx`, carregar `ComponentsGalleryScreen` apenas sob `if (__DEV__)` via `require(...)` (ou fazer `ComponentsGalleryScreen` consumir `loadDevMocks()` de `@/mocks/dev-only` em vez de importar `@/mocks/data` estaticamente).
+
+### Status Pós-Remediação Imediata (Item 2.4)
+- **`MOB-24-01`:** **Corrigido** — aplicadas cláusulas `.strict()` em `BacklogStepSchema`, `BacklogItemSchema` e `BacklogBackupV1Schema`, validação de unicidade de IDs em `parseBacklogBackupJson` (com teste em `backlog.test.ts`) e `try/catch` em `handleImport` (`roadmap-screen.tsx`).
+- **`MOB-24-02`:** **Corrigido** — bloco `finally` remove o arquivo temporário de backup em `Paths.cache` após `Sharing.shareAsync` (`backlog-backup.ts`).
+- **`MOB-24-03`:** **Adiado para 2.5** *(Baixa — aprovado)* — `components-gallery-screen.tsx` já é bloqueado em runtime fora de `__DEV__`; a troca para *dynamic import* / `require(...)` em `apps/mobile/src/app/dev/components.tsx` fica registrada como **adiado para 2.5** no endurecimento pré-release.

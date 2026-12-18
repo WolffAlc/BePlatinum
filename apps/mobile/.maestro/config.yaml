@@ -4,3 +4,6 @@ flows:
   - 03-perfil-privado.yaml
   - 04-estado-erro.yaml
   - 05-aviso-dados-desatualizados.yaml
+  - 07-perfil-estatisticas.yaml
+  - 08-comparar-perfis.yaml
+  - 09-roadmap-backlog-local.yaml

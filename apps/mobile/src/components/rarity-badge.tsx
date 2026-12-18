@@ -1,6 +1,16 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { useTheme, type RarityTier } from "@beplatinum/design-tokens";
+import { RaritySealSvg } from "./illustrations";
 
 export interface RarityBadgeProps {
   readonly tier: RarityTier;
@@ -9,19 +19,41 @@ export interface RarityBadgeProps {
 
 const RARITY_CONFIG: Record<
   RarityTier,
-  { readonly label: string; readonly glowOpacity: number; readonly borderWidth: number }
+  { readonly label: string; readonly borderWidth: number; readonly shimmer: boolean }
 > = {
-  common: { label: "Comum", glowOpacity: 0, borderWidth: 1 },
-  uncommon: { label: "Incomum", glowOpacity: 0.16, borderWidth: 1 },
-  rare: { label: "Raro", glowOpacity: 0.28, borderWidth: 1 },
-  veryRare: { label: "Muito raro", glowOpacity: 0.42, borderWidth: 1.2 },
-  ultraRare: { label: "Ultra raro", glowOpacity: 0.65, borderWidth: 1.5 },
+  common: { label: "Comum", borderWidth: 1, shimmer: false },
+  uncommon: { label: "Incomum", borderWidth: 1, shimmer: false },
+  rare: { label: "Raro", borderWidth: 1, shimmer: false },
+  veryRare: { label: "Muito raro", borderWidth: 1.2, shimmer: true },
+  ultraRare: { label: "Ultra raro", borderWidth: 1.5, shimmer: true },
 };
 
 export function RarityBadge({ tier, percent }: RarityBadgeProps): React.JSX.Element {
   const { theme } = useTheme();
+  const reducedMotion = useReducedMotion();
   const color = theme.colors.rarity[tier];
   const cfg = RARITY_CONFIG[tier];
+
+  const sealOpacity = useSharedValue(1);
+
+  useEffect(() => {
+    if (!cfg.shimmer || reducedMotion) {
+      sealOpacity.value = 1;
+      return;
+    }
+    sealOpacity.value = withRepeat(
+      withSequence(
+        withTiming(0.6, { duration: 1100, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.ease) }),
+      ),
+      -1,
+      false,
+    );
+  }, [cfg.shimmer, reducedMotion, sealOpacity]);
+
+  const sealStyle = useAnimatedStyle(() => ({
+    opacity: sealOpacity.value,
+  }));
 
   return (
     <View
@@ -37,14 +69,12 @@ export function RarityBadge({ tier, percent }: RarityBadgeProps): React.JSX.Elem
           paddingHorizontal: theme.spacing[2],
           paddingVertical: 3,
           gap: theme.spacing[1],
-          shadowColor: color,
-          shadowOffset: { width: 0, height: 0 },
-          shadowOpacity: cfg.glowOpacity,
-          shadowRadius: tier === "ultraRare" ? 10 : 6,
         },
       ]}
     >
-      <View style={[styles.dot, { backgroundColor: color }]} />
+      <Animated.View style={sealStyle}>
+        <RaritySealSvg tier={tier} size={12} />
+      </Animated.View>
       <Text
         style={[
           styles.text,
@@ -67,11 +97,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 999,
   },
   text: {
     letterSpacing: 0.2,

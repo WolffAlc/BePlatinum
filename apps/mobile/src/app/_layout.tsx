@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
@@ -19,6 +20,7 @@ import { DataSourceProvider } from "@/core/api/psn-queries";
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout(): React.JSX.Element | null {
+  const reducedMotion = useReducedMotion();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -61,7 +63,7 @@ export default function RootLayout(): React.JSX.Element | null {
                 screenOptions={{
                   headerShown: false,
                   contentStyle: { backgroundColor: darkTheme.colors.background.primary },
-                  animation: "slide_from_right",
+                  animation: reducedMotion ? "none" : "slide_from_right",
                 }}
               >
                 <Stack.Screen name="(tabs)" options={{ animation: "none" }} />

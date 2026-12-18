@@ -76,4 +76,7 @@ jobs:
               apps/mobile/.maestro/02-detalhe-jogo-e-trofeus.yaml \
               apps/mobile/.maestro/03-perfil-privado.yaml \
               apps/mobile/.maestro/04-estado-erro.yaml \
-              apps/mobile/.maestro/05-aviso-dados-desatualizados.yaml
+              apps/mobile/.maestro/05-aviso-dados-desatualizados.yaml \
+              apps/mobile/.maestro/07-perfil-estatisticas.yaml \
+              apps/mobile/.maestro/08-comparar-perfis.yaml \
+              apps/mobile/.maestro/09-roadmap-backlog-local.yaml

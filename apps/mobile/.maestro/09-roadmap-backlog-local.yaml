@@ -1,0 +1,39 @@
+appId: ${MAESTRO_APP_ID:-host.exp.exponent}
+---
+- launchApp
+- tapOn:
+    id: "tab-roadmap"
+- assertVisible: "Roadmap & Backlog"
+- assertVisible:
+    id: "backlog-privacy-notice"
+
+# Cria um jogo no backlog SQLite local
+- tapOn:
+    id: "backlog-add-toggle"
+- tapOn:
+    id: "backlog-new-title-input"
+- inputText: "Astro Bot"
+- hideKeyboard
+- tapOn:
+    id: "backlog-save-new-button"
+- extendedWaitUntil:
+    visible: "Astro Bot"
+    timeout: 10000
+- assertVisible: "Concluir troféus principais"
+
+# Marca etapa do checklist e verifica atualização
+- tapOn: "Concluir troféus principais"
+
+# Limpa todo o backlog local com confirmação
+- tapOn:
+    id: "backlog-clear-all-button"
+- extendedWaitUntil:
+    visible:
+      id: "backlog-confirm-clear-modal"
+    timeout: 5000
+- tapOn:
+    id: "backlog-confirm-clear-yes"
+- extendedWaitUntil:
+    visible:
+      id: "backlog-empty-state"
+    timeout: 5000

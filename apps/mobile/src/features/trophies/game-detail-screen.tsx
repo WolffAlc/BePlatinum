@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTheme, type TrophyType } from "@beplatinum/design-tokens";
 import {
+  Button,
   EmptyState,
   ErrorState,
   FilterChip,
@@ -15,6 +16,8 @@ import {
 import { APP_CONFIG } from "@/core/config";
 import { ApiClientError } from "@/core/api/client";
 import { mapDomainTrophyToCard, usePsnTitleTrophiesQuery } from "@/core/api/psn-queries";
+import { triggerHaptic } from "@/core/haptics";
+import { backlogStorage } from "@/core/storage/backlog-db";
 import { parseGameDetailParams } from "@/features/trophies/route-params";
 import type { TrophyMock } from "@/mocks/types";
 
@@ -39,6 +42,7 @@ export function GameDetailScreen(): React.JSX.Element {
 
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>("all");
+  const [savedToBacklog, setSavedToBacklog] = useState(false);
 
   const trophiesQuery = usePsnTitleTrophiesQuery(psnId, gameId, serviceName);
 
@@ -88,6 +92,41 @@ export function GameDetailScreen(): React.JSX.Element {
         title={headerTitle}
         subtitle={`${psnId} • ${trophiesQuery.data?.data.totalItemCount ?? trophies.length} troféus`}
         onBack={() => router.back()}
+        rightSlot={
+          trophies.length > 0 ? (
+            <Button
+              testID="game-detail-add-backlog"
+              label={savedToBacklog ? "No Backlog" : "+ Backlog"}
+              variant={savedToBacklog ? "ghost" : "secondary"}
+              disabled={savedToBacklog}
+              onPress={() => {
+                void (async () => {
+                  const lockedSteps = trophies
+                    .filter((t) => !t.unlocked)
+                    .slice(0, 8)
+                    .map((t) => ({ title: t.title, trophyType: t.type }));
+                  await backlogStorage.createItem({
+                    titleId: gameId,
+                    gameTitle: headerTitle,
+                    platform: serviceName === "trophy2" ? "PS5" : "PS4",
+                    status: "in_progress",
+                    difficulty: 3,
+                    estimatedHours: 30,
+                    progressPercent:
+                      trophies.length > 0
+                        ? Math.round(
+                            (trophies.filter((t) => t.unlocked).length / trophies.length) * 100,
+                          )
+                        : 0,
+                    steps: lockedSteps,
+                  });
+                  await triggerHaptic("success");
+                  setSavedToBacklog(true);
+                })();
+              }}
+            />
+          ) : undefined
+        }
       />
 
       <View

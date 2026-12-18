@@ -1,0 +1,39 @@
+appId: ${MAESTRO_APP_ID:-host.exp.exponent}
+---
+- launchApp
+- tapOn:
+    id: "tab-friends"
+- assertVisible: "Comparar Perfis"
+
+# Compara dois perfis públicos distintos
+- tapOn:
+    id: "compare-primary-input"
+- eraseText: 32
+- inputText: "player_public_01"
+- hideKeyboard
+- tapOn:
+    id: "compare-secondary-input"
+- eraseText: 32
+- inputText: "player_public_02"
+- hideKeyboard
+- tapOn:
+    id: "compare-submit-button"
+- extendedWaitUntil:
+    visible:
+      id: "compare-result-card"
+    timeout: 15000
+- assertVisible: "Jogos em comum"
+
+# Valida erro padronizado quando um perfil é privado
+- tapOn:
+    id: "compare-secondary-input"
+- eraseText: 32
+- inputText: "priv_player_01"
+- hideKeyboard
+- tapOn:
+    id: "compare-submit-button"
+- extendedWaitUntil:
+    visible:
+      id: "compare-error-state"
+    timeout: 15000
+- assertVisible: "Perfil privado"

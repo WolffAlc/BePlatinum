@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Tabs } from "expo-router";
 import { Award, Compass, Home, User, Users } from "lucide-react-native";
 import { useTheme } from "@beplatinum/design-tokens";
+import { triggerHaptic } from "@/core/haptics";
 
 type CustomTabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
@@ -58,6 +59,7 @@ export function TabBar({
             canPreventDefault: true,
           });
           if (!isFocused && !event.defaultPrevented) {
+            void triggerHaptic("light");
             navigateToTab(route.key);
           }
         };

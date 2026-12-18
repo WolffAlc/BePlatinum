@@ -3,7 +3,9 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   ApiErrorResponseSchema,
+  CompareProfilesResponseSchema,
   GetProfileResponseSchema,
+  GetProfileStatsResponseSchema,
   GetTitleTrophiesResponseSchema,
   GetTitlesResponseSchema,
   PaginationQuerySchema,
@@ -24,6 +26,11 @@ const TitleParamsSchema = z.object({
   titleId: TitleIdSchema,
 });
 
+const CompareParamsSchema = z.object({
+  psnId: PsnIdSchema,
+  targetPsnId: PsnIdSchema,
+});
+
 export function registerPsnRoutes(
   app: FastifyInstance,
   deps: {
@@ -37,6 +44,10 @@ export function registerPsnRoutes(
   const psnRouteRateLimit = {
     max: deps.routeRateLimitMax ?? 30,
     timeWindow: deps.routeRateLimitWindowMs ?? 60_000,
+  };
+  const psnCompareRateLimit = {
+    max: Math.max(1, Math.min(psnRouteRateLimit.max, 8)),
+    timeWindow: psnRouteRateLimit.timeWindow,
   };
 
   const ensureLookupEnabled = async () => {
@@ -132,6 +143,58 @@ export function registerPsnRoutes(
           limit: req.query.limit,
           offset: req.query.offset,
         },
+        req.ip,
+      );
+    },
+  );
+
+  server.get(
+    "/v1/profiles/:psnId/stats",
+    {
+      config: { rateLimit: psnRouteRateLimit },
+      schema: {
+        tags: ["PSN"],
+        summary: "Calcular estatísticas do perfil exclusivamente a partir de cache/snapshots",
+        params: PsnIdParamsSchema,
+        response: {
+          200: GetProfileStatsResponseSchema,
+          400: ApiErrorResponseSchema,
+          403: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
+          429: ApiErrorResponseSchema,
+          503: ApiErrorResponseSchema,
+        },
+      },
+    },
+    async (req) => {
+      await ensureLookupEnabled();
+      return deps.psnService.getProfileStats(req.params.psnId);
+    },
+  );
+
+  server.get(
+    "/v1/profiles/:psnId/compare/:targetPsnId",
+    {
+      config: { rateLimit: psnCompareRateLimit },
+      schema: {
+        tags: ["PSN"],
+        summary: "Comparar dois perfis públicos e jogos em comum (cache simétrico e rate limit restrito)",
+        params: CompareParamsSchema,
+        response: {
+          200: CompareProfilesResponseSchema,
+          400: ApiErrorResponseSchema,
+          403: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
+          429: ApiErrorResponseSchema,
+          503: ApiErrorResponseSchema,
+        },
+      },
+    },
+    async (req) => {
+      await ensureLookupEnabled();
+      return deps.psnService.compareProfiles(
+        req.params.psnId,
+        req.params.targetPsnId,
         req.ip,
       );
     },

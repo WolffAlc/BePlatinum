@@ -16,70 +16,25 @@ import {
   SearchInput,
 } from "@/components";
 import { APP_CONFIG } from "@/core/config";
-import { ApiClientError } from "@/core/api/client";
+import { mapApiErrorToCopy } from "@/core/api/error-copy";
 import {
   mapDomainGameToCard,
   useDataSource,
   usePsnProfileQuery,
   usePsnTitlesQuery,
 } from "@/core/api/psn-queries";
+import { triggerHaptic } from "@/core/haptics";
 import type { PlatformType } from "@/mocks/types";
 
 type ProgressFilter = "all" | "inProgress" | "almost" | "platinum";
-
-function getErrorCopy(err: unknown): { title: string; message: string; isOffline: boolean } {
-  if (err instanceof ApiClientError) {
-    switch (err.code) {
-      case "PSN_PROFILE_PRIVATE":
-        return {
-          title: "Perfil privado",
-          message: "Este perfil restringe a visualização de troféus na PlayStation Network.",
-          isOffline: false,
-        };
-      case "PSN_PROFILE_NOT_FOUND":
-        return {
-          title: "Perfil não encontrado",
-          message: "Verifique se o PSN ID foi digitado corretamente.",
-          isOffline: false,
-        };
-      case "PSN_RATE_LIMITED":
-        return {
-          title: "Limite de consultas atingido",
-          message: err.retryAfterSeconds
-            ? `A PSN pediu pausa temporária. Tente novamente em ${err.retryAfterSeconds}s.`
-            : "Muitas consultas no momento. Aguarde alguns instantes.",
-          isOffline: false,
-        };
-      case "OFFLINE":
-      case "TIMEOUT":
-        return {
-          title: "API indisponível ou offline",
-          message: err.message,
-          isOffline: true,
-        };
-      default:
-        return {
-          title: "Erro ao consultar troféus",
-          message: err.message,
-          isOffline: false,
-        };
-    }
-  }
-  return {
-    title: "Erro inesperado",
-    message: "Não foi possível carregar os jogos deste perfil.",
-    isOffline: false,
-  };
-}
 
 export function TrophiesScreen(): React.JSX.Element {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { useMocks, setUseMocks } = useDataSource();
+  const { useMocks, setUseMocks, activePsnId, setActivePsnId } = useDataSource();
 
-  const [psnInput, setPsnInput] = useState(APP_CONFIG.defaultPsnId);
-  const [activePsnId, setActivePsnId] = useState(APP_CONFIG.defaultPsnId);
+  const [psnInput, setPsnInput] = useState(activePsnId);
   const [psnInputError, setPsnInputError] = useState<string | null>(null);
 
   const [gameQuery, setGameQuery] = useState("");
@@ -99,9 +54,11 @@ export function TrophiesScreen(): React.JSX.Element {
   const handleSearchPsnId = () => {
     const parsed = PsnIdSchema.safeParse(psnInput);
     if (!parsed.success) {
+      void triggerHaptic("warning");
       setPsnInputError(parsed.error.issues[0]?.message ?? "PSN ID inválido.");
       return;
     }
+    void triggerHaptic("light");
     setPsnInputError(null);
     setActivePsnId(parsed.data);
   };
@@ -131,7 +88,9 @@ export function TrophiesScreen(): React.JSX.Element {
 
   const isStale = Boolean(profileQuery.data?.meta.stale || titlesQuery.data?.meta.stale);
   const activeError = titlesQuery.error ?? profileQuery.error;
-  const errorInfo = activeError ? getErrorCopy(activeError) : null;
+  const errorInfo = activeError
+    ? mapApiErrorToCopy(activeError, "Não foi possível carregar os jogos deste perfil.")
+    : null;
   const isLoading = profileQuery.isLoading || titlesQuery.isLoading;
 
   return (
