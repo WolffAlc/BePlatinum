@@ -11,6 +11,8 @@ import {
   FilterChip,
   GameCard,
   GameCardSkeleton,
+  GlassCard,
+  GradientButton,
   Header,
   OfflineBanner,
   SearchInput,
@@ -128,34 +130,51 @@ export function TrophiesScreen(): React.JSX.Element {
           gap: theme.spacing[2],
         }}
       >
-        <View style={styles.psnSearchRow}>
-          <View style={{ flex: 1 }}>
+        <GlassCard padding={theme.spacing[3]}>
+          <View style={{ gap: theme.spacing[2] }}>
+            <View style={styles.psnSearchRow}>
+              <View style={{ flex: 1 }}>
+                <SearchInput
+                  testID="trophies-psn-input"
+                  value={psnInput}
+                  onChangeText={(txt) => {
+                    setPsnInput(txt);
+                    if (psnInputError) setPsnInputError(null);
+                  }}
+                  placeholder="Buscar PSN ID público..."
+                  accessibilityLabel="PSN ID para consulta"
+                  onSubmitEditing={handleSearchPsnId}
+                />
+              </View>
+              <GradientButton
+                testID="trophies-psn-search-button"
+                label="Buscar"
+                onPress={handleSearchPsnId}
+                loading={isLoading}
+              />
+            </View>
+
+            {psnInputError ? (
+              <Text
+                testID="trophies-psn-input-error"
+                style={{
+                  color: theme.colors.semantic.errorText,
+                  fontFamily: theme.typography.fontFamily.bodyMedium,
+                  fontSize: 12,
+                }}
+              >
+                {psnInputError}
+              </Text>
+            ) : null}
+
             <SearchInput
-              testID="trophies-psn-input"
-              value={psnInput}
-              onChangeText={(txt) => {
-                setPsnInput(txt);
-                if (psnInputError) setPsnInputError(null);
-              }}
-              placeholder="Buscar PSN ID público..."
-              accessibilityLabel="PSN ID para consulta"
+              testID="trophies-game-filter-input"
+              value={gameQuery}
+              onChangeText={setGameQuery}
+              placeholder="Filtrar jogos carregados..."
             />
           </View>
-          <Button testID="trophies-psn-search-button" label="Buscar" onPress={handleSearchPsnId} />
-        </View>
-
-        {psnInputError ? (
-          <Text
-            testID="trophies-psn-input-error"
-            style={{
-              color: theme.colors.semantic.errorText,
-              fontFamily: theme.typography.fontFamily.bodyMedium,
-              fontSize: 12,
-            }}
-          >
-            {psnInputError}
-          </Text>
-        ) : null}
+        </GlassCard>
 
         <OfflineBanner
           testID="trophies-stale-banner"
@@ -171,13 +190,6 @@ export function TrophiesScreen(): React.JSX.Element {
               ? "Sem conexão com a API /v1. Você pode tentar novamente ou alternar para Mocks."
               : "Sem conexão com a API /v1. Verifique sua internet e tente novamente."
           }
-        />
-
-        <SearchInput
-          testID="trophies-game-filter-input"
-          value={gameQuery}
-          onChangeText={setGameQuery}
-          placeholder="Filtrar jogos carregados..."
         />
 
         <ScrollView

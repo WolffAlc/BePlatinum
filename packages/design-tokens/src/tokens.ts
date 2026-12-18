@@ -2,6 +2,8 @@ export type TrophyType = "platinum" | "gold" | "silver" | "bronze";
 
 export type RarityTier = "common" | "uncommon" | "rare" | "veryRare" | "ultraRare";
 
+export type ThemePreference = "dark" | "light" | "system";
+
 export interface TypographyStyleToken {
   readonly fontFamily: string;
   readonly fontSize: number;
@@ -15,6 +17,23 @@ export interface ShadowToken {
   readonly shadowOpacity: number;
   readonly shadowRadius: number;
   readonly elevation: number;
+}
+
+export interface GlassTokens {
+  readonly blurIntensity: number;
+  readonly tint: "dark" | "light";
+  readonly surface: string;
+  readonly fallbackSurface: string;
+  readonly borderTop: string;
+  readonly borderEdge: string;
+}
+
+export interface GradientTokens {
+  readonly ambientTop: readonly [string, string, string];
+  readonly hero: readonly [string, string, string];
+  readonly cta: readonly [string, string];
+  readonly platinum: readonly [string, string];
+  readonly cardSheen: readonly [string, string];
 }
 
 export interface ThemeColors {
@@ -43,10 +62,14 @@ export interface ThemeColors {
     readonly primary: string;
     readonly primaryPressed: string;
     readonly primarySoft: string;
+    readonly secondary: string;
+    readonly secondarySoft: string;
     readonly accent: string;
     readonly accentSoft: string;
   };
   readonly trophy: Record<TrophyType, string>;
+  readonly trophyText: Record<TrophyType, string>;
+  readonly trophyChipBg: string;
   readonly semantic: {
     readonly success: string;
     readonly successText: string;
@@ -67,6 +90,8 @@ export interface ThemeColors {
 export interface Theme {
   readonly mode: "dark" | "light";
   readonly colors: ThemeColors;
+  readonly gradients: GradientTokens;
+  readonly glass: GlassTokens;
   readonly typography: {
     readonly fontFamily: {
       readonly display: string;
@@ -113,6 +138,7 @@ export interface Theme {
     readonly glowPrimary: ShadowToken;
     readonly glowCyan: ShadowToken;
     readonly glowPlatinum: ShadowToken;
+    readonly floatingNav: ShadowToken;
   };
   readonly animation: {
     readonly duration: {
@@ -120,7 +146,10 @@ export interface Theme {
       readonly normal: number;
       readonly slow: number;
       readonly celebration: number;
+      readonly shimmer: number;
+      readonly ring: number;
     };
+    readonly staggerDelayMs: number;
     readonly easing: {
       readonly standard: readonly [number, number, number, number];
       readonly decelerate: readonly [number, number, number, number];
@@ -224,7 +253,10 @@ const sharedAnimation: Theme["animation"] = {
     normal: 240,
     slow: 420,
     celebration: 1100,
+    shimmer: 1350,
+    ring: 520,
   },
+  staggerDelayMs: 45,
   easing: {
     standard: [0.2, 0.0, 0.0, 1.0],
     decelerate: [0.0, 0.0, 0.2, 1.0],
@@ -243,6 +275,16 @@ const sharedZIndex: Theme["zIndex"] = {
   toast: 70,
 };
 
+const sharedTrophies: Record<TrophyType, string> = {
+  platinum: "#A8C7E6",
+  gold: "#FFC83D",
+  silver: "#C0C7D1",
+  bronze: "#CD7F32",
+};
+
+/**
+ * Opção A (Tema Escuro): Azul Elétrico #2E6BFF + gradiente azul-violeta #6B3FE8 + ciano #00E5FF.
+ */
 export const darkTheme: Theme = {
   mode: "dark",
   colors: {
@@ -256,7 +298,7 @@ export const darkTheme: Theme = {
       level3: "#1F2D4F",
     },
     border: {
-      subtle: "#27375E",
+      subtle: "#253459",
       luminous: "#3B5998",
       focus: "#00E5FF",
     },
@@ -271,15 +313,14 @@ export const darkTheme: Theme = {
       primary: "#2E6BFF",
       primaryPressed: "#1F54D9",
       primarySoft: "rgba(46, 107, 255, 0.16)",
+      secondary: "#6B3FE8",
+      secondarySoft: "rgba(107, 63, 232, 0.18)",
       accent: "#00E5FF",
       accentSoft: "rgba(0, 229, 255, 0.14)",
     },
-    trophy: {
-      platinum: "#A8C7E6",
-      gold: "#FFC83D",
-      silver: "#C0C7D1",
-      bronze: "#CD7F32",
-    },
+    trophy: sharedTrophies,
+    trophyText: sharedTrophies,
+    trophyChipBg: "#17213B",
     semantic: {
       success: "#22C55E",
       successText: "#4ADE80",
@@ -301,6 +342,21 @@ export const darkTheme: Theme = {
       veryRare: "#A855F7",
       ultraRare: "#00E5FF",
     },
+  },
+  gradients: {
+    ambientTop: ["#141E3E", "#0F152A", "#0B0F1A"],
+    hero: ["#16244A", "#1C1E4B", "#10172D"],
+    cta: ["#2E6BFF", "#6B3FE8"],
+    platinum: ["#A8C7E6", "#00E5FF"],
+    cardSheen: ["rgba(255, 255, 255, 0.08)", "rgba(255, 255, 255, 0.01)"],
+  },
+  glass: {
+    blurIntensity: 28,
+    tint: "dark",
+    surface: "rgba(19, 29, 54, 0.64)",
+    fallbackSurface: "rgba(17, 24, 42, 0.94)",
+    borderTop: "rgba(168, 199, 230, 0.28)",
+    borderEdge: "rgba(59, 89, 152, 0.42)",
   },
   typography: sharedTypography,
   spacing: sharedSpacing,
@@ -334,14 +390,21 @@ export const darkTheme: Theme = {
       shadowRadius: 20,
       elevation: 12,
     },
+    floatingNav: {
+      shadowColor: "#02040A",
+      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.55,
+      shadowRadius: 24,
+      elevation: 14,
+    },
   },
   animation: sharedAnimation,
   zIndex: sharedZIndex,
 };
 
 /**
- * Estrutura preparada para futura ativação de tema claro em fases posteriores.
- * O BePlatinum é dark mode first na Fase 1.
+ * Opção A (Tema Claro desenhado, não invertido): ardósia azulada limpa com superfícies claras
+ * e cápsulas escuras para manter o brilho dos metais dos troféus com contraste WCAG AA.
  */
 export const lightTheme: Theme = {
   mode: "light",
@@ -352,55 +415,74 @@ export const lightTheme: Theme = {
     },
     surface: {
       level1: "#FFFFFF",
-      level2: "#EAF0FA",
-      level3: "#DCE5F5",
+      level2: "#EBF1FA",
+      level3: "#DCE6F5",
     },
     border: {
       subtle: "#CBD6EC",
-      luminous: "#6F94E8",
-      focus: "#007EA7",
+      luminous: "#5C83E0",
+      focus: "#0276A8",
     },
     text: {
-      primary: "#0B0F1A",
-      secondary: "#33415C",
-      muted: "#526280",
+      primary: "#0F172A",
+      secondary: "#334155",
+      muted: "#475569",
       onPrimary: "#FFFFFF",
-      onAccent: "#06101D",
+      onAccent: "#FFFFFF",
     },
     brand: {
-      primary: "#2258E6",
-      primaryPressed: "#1943B8",
-      primarySoft: "rgba(34, 88, 230, 0.12)",
-      accent: "#009BB5",
-      accentSoft: "rgba(0, 155, 181, 0.12)",
+      primary: "#1D56E8",
+      primaryPressed: "#1643B8",
+      primarySoft: "rgba(29, 86, 232, 0.12)",
+      secondary: "#6534E5",
+      secondarySoft: "rgba(101, 52, 229, 0.12)",
+      accent: "#025D88",
+      accentSoft: "rgba(2, 93, 136, 0.12)",
     },
-    trophy: {
-      platinum: "#5C89B5",
-      gold: "#C78E00",
-      silver: "#6B7685",
-      bronze: "#9E5B1C",
+    trophy: sharedTrophies,
+    trophyText: {
+      platinum: "#2B5B8C",
+      gold: "#8A5E00",
+      silver: "#475569",
+      bronze: "#87470F",
     },
+    trophyChipBg: "#131B2E",
     semantic: {
       success: "#16A34A",
-      successText: "#15803D",
+      successText: "#126B33",
       successSoft: "rgba(22, 163, 74, 0.12)",
       warning: "#D97706",
-      warningText: "#B45309",
+      warningText: "#8A3F02",
       warningSoft: "rgba(217, 119, 6, 0.12)",
       error: "#DC2626",
-      errorText: "#B91C1C",
+      errorText: "#9E1818",
       errorSoft: "rgba(220, 38, 38, 0.12)",
       info: "#0284C7",
-      infoText: "#0369A1",
+      infoText: "#025785",
       infoSoft: "rgba(2, 132, 199, 0.12)",
     },
     rarity: {
-      common: "#64748B",
+      common: "#475569",
       uncommon: "#15803D",
       rare: "#0369A1",
-      veryRare: "#7E22CE",
-      ultraRare: "#007EA7",
+      veryRare: "#6D28D9",
+      ultraRare: "#0276A8",
     },
+  },
+  gradients: {
+    ambientTop: ["#DCE7FA", "#EAEFF9", "#F4F7FC"],
+    hero: ["#E3ECFF", "#ECE6FF", "#F8FAFF"],
+    cta: ["#1D56E8", "#6534E5"],
+    platinum: ["#1D56E8", "#0276A8"],
+    cardSheen: ["rgba(255, 255, 255, 0.94)", "rgba(244, 247, 252, 0.72)"],
+  },
+  glass: {
+    blurIntensity: 24,
+    tint: "light",
+    surface: "rgba(255, 255, 255, 0.74)",
+    fallbackSurface: "rgba(255, 255, 255, 0.96)",
+    borderTop: "rgba(255, 255, 255, 0.96)",
+    borderEdge: "rgba(180, 198, 232, 0.68)",
   },
   typography: sharedTypography,
   spacing: sharedSpacing,
@@ -414,25 +496,32 @@ export const lightTheme: Theme = {
       elevation: 3,
     },
     glowPrimary: {
-      shadowColor: "#2258E6",
+      shadowColor: "#1D56E8",
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.2,
+      shadowOpacity: 0.22,
       shadowRadius: 10,
       elevation: 4,
     },
     glowCyan: {
-      shadowColor: "#009BB5",
+      shadowColor: "#0276A8",
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.22,
       shadowRadius: 12,
       elevation: 5,
     },
     glowPlatinum: {
-      shadowColor: "#5C89B5",
+      shadowColor: "#2B5B8C",
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.25,
       shadowRadius: 14,
       elevation: 6,
+    },
+    floatingNav: {
+      shadowColor: "#0F172A",
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.14,
+      shadowRadius: 20,
+      elevation: 10,
     },
   },
   animation: sharedAnimation,

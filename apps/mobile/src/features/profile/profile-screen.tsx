@@ -3,19 +3,34 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { LinearGradient } from "expo-linear-gradient";
 import { ShieldCheck } from "lucide-react-native";
-import { PsnIdSchema, type GetProfileStatsResponse } from "@beplatinum/shared";
-import { useTheme, type TrophyType } from "@beplatinum/design-tokens";
+import {
+  PsnIdSchema,
+  type GetProfileStatsResponse,
+  type GetTitleTrophiesResponse,
+} from "@beplatinum/shared";
+import {
+  useTheme,
+  type ThemePreference,
+  type TrophyType,
+} from "@beplatinum/design-tokens";
 import {
   Button,
   EmptyState,
   ErrorState,
+  FilterChip,
+  GlassCard,
+  GradientButton,
   Header,
   OfflineBanner,
+  Podium,
   ProfileHeader,
   ProgressBar,
   SearchInput,
+  SectionHeader,
   Skeleton,
+  type PodiumTrophyItem,
 } from "@/components";
 import { mapApiErrorToCopy } from "@/core/api/error-copy";
 import {
@@ -25,6 +40,7 @@ import {
   usePsnTitlesQuery,
 } from "@/core/api/psn-queries";
 import { triggerHaptic } from "@/core/haptics";
+import { loadDevMocks } from "@/mocks/dev-only";
 import type { UserProfileMock } from "@/mocks/types";
 
 const DISTRIBUTION_ITEMS: readonly {
@@ -35,6 +51,15 @@ const DISTRIBUTION_ITEMS: readonly {
   { type: "gold", label: "Ouro" },
   { type: "silver", label: "Prata" },
   { type: "bronze", label: "Bronze" },
+];
+
+const APPEARANCE_OPTIONS: readonly {
+  readonly value: ThemePreference;
+  readonly label: string;
+}[] = [
+  { value: "dark", label: "Escuro" },
+  { value: "light", label: "Claro" },
+  { value: "system", label: "Sistema" },
 ];
 
 function mapStatsToProfileHeader(
@@ -70,11 +95,11 @@ function mapStatsToProfileHeader(
 }
 
 export function ProfileScreen(): React.JSX.Element {
-  const { theme } = useTheme();
+  const { theme, preference, setPreference } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { activePsnId, setActivePsnId } = useDataSource();
+  const { activePsnId, setActivePsnId, useMocks } = useDataSource();
 
   const [psnDraft, setPsnDraft] = useState<string | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
@@ -140,14 +165,59 @@ export function ProfileScreen(): React.JSX.Element {
     );
   }, [statsData, statsMetrics]);
 
+  // Monta pódio dos 3 troféus mais raros com base nos detalhes já cacheados no QueryClient
+  const rarestTrophies = useMemo<readonly PodiumTrophyItem[]>(() => {
+    const cachedTrophyQueries = queryClient.getQueriesData<GetTitleTrophiesResponse>({
+      queryKey: ["psn", "trophies", activePsnId.trim()],
+    });
+    const collected: PodiumTrophyItem[] = [];
+    for (const [, data] of cachedTrophyQueries) {
+      if (!data?.data?.trophies) continue;
+      for (const t of data.data.trophies) {
+        if (t.earned) {
+          collected.push({
+            id: `${data.data.communicationId}-${t.trophyId}`,
+            title: t.name,
+            gameTitle: data.data.communicationId,
+            type: t.type,
+            rarityPercent: t.rarity.earnedRatePercent,
+          });
+        }
+      }
+    }
+
+    if (collected.length === 0 && useMocks) {
+      const devMocks = loadDevMocks();
+      for (const g of devMocks?.games ?? []) {
+        for (const t of g.trophies) {
+          if (t.unlocked) {
+            collected.push({
+              id: t.id,
+              title: t.title,
+              gameTitle: g.title,
+              type: t.type,
+              rarityPercent: t.rarityPercent,
+            });
+          }
+        }
+      }
+    }
+
+    return collected.sort((a, b) => a.rarityPercent - b.rarityPercent).slice(0, 3);
+  }, [activePsnId, queryClient, useMocks]);
+
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: theme.colors.background.primary, paddingTop: insets.top },
-      ]}
-    >
-      <Header title="Perfil & Estatísticas" subtitle="Métricas da conta pública" />
+    <View style={[styles.container, { backgroundColor: theme.colors.background.primary }]}>
+      <LinearGradient
+        colors={theme.gradients.ambientTop}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.8, y: 1 }}
+        style={styles.ambientBg}
+        pointerEvents="none"
+      />
+      <View style={{ paddingTop: insets.top }}>
+        <Header title="Perfil & Estatísticas" subtitle="Métricas da conta pública" />
+      </View>
 
       <ScrollView
         contentContainerStyle={{
@@ -156,26 +226,28 @@ export function ProfileScreen(): React.JSX.Element {
           paddingBottom: theme.spacing[8],
         }}
       >
-        <View style={styles.searchRow}>
-          <View style={{ flex: 1 }}>
-            <SearchInput
-              testID="profile-psn-input"
-              value={psnInput}
-              onChangeText={(txt) => {
-                setPsnDraft(txt);
-                if (inputError) setInputError(null);
-              }}
-              placeholder="PSN ID para estatísticas (ex.: player_public_01)"
-              onSubmitEditing={handleSearch}
+        <GlassCard padding={theme.spacing[3]}>
+          <View style={styles.searchRow}>
+            <View style={{ flex: 1 }}>
+              <SearchInput
+                testID="profile-psn-input"
+                value={psnInput}
+                onChangeText={(txt) => {
+                  setPsnDraft(txt);
+                  if (inputError) setInputError(null);
+                }}
+                placeholder="PSN ID para estatísticas (ex.: player_public_01)"
+                onSubmitEditing={handleSearch}
+              />
+            </View>
+            <GradientButton
+              testID="profile-search-button"
+              label="Ver"
+              onPress={handleSearch}
+              loading={isLoading}
             />
           </View>
-          <Button
-            testID="profile-search-button"
-            label="Ver"
-            onPress={handleSearch}
-            loading={isLoading}
-          />
-        </View>
+        </GlassCard>
 
         {inputError ? (
           <Text
@@ -211,7 +283,7 @@ export function ProfileScreen(): React.JSX.Element {
           />
         ) : isLoading ? (
           <View style={{ gap: theme.spacing[3] }} testID="profile-loading">
-            <Skeleton height={132} borderRadius={theme.radius.lg} />
+            <Skeleton height={152} borderRadius={theme.radius.lg} />
             <View style={{ flexDirection: "row", gap: theme.spacing[3] }}>
               <Skeleton height={88} borderRadius={theme.radius.md} style={{ flex: 1 }} />
               <Skeleton height={88} borderRadius={theme.radius.md} style={{ flex: 1 }} />
@@ -237,176 +309,246 @@ export function ProfileScreen(): React.JSX.Element {
           />
         ) : headerModel ? (
           <>
-            <ProfileHeader profile={headerModel} />
+            <ProfileHeader profile={headerModel} large showCrown />
 
-            {/* KPIs reais */}
-            <View style={[styles.kpiGrid, { gap: theme.spacing[3] }]} testID="profile-stats-card">
-              <View
-                style={[
-                  styles.kpiCard,
-                  {
-                    backgroundColor: theme.colors.surface.level1,
-                    borderColor: theme.colors.border.subtle,
-                    borderRadius: theme.radius.md,
-                    padding: theme.spacing[3],
-                  },
-                ]}
+            {/* Cartão "Meu nível" e KPIs em gradiente */}
+            <View
+              testID="profile-stats-card"
+              style={[
+                styles.gradientStatsCard,
+                {
+                  borderRadius: theme.radius.lg,
+                  borderColor: theme.colors.border.luminous,
+                },
+                theme.shadows.card,
+              ]}
+            >
+              <LinearGradient
+                colors={theme.gradients.hero}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ padding: theme.spacing[4], gap: theme.spacing[3] }}
               >
-                <Text
-                  style={{
-                    color: theme.colors.text.muted,
-                    fontFamily: theme.typography.fontFamily.bodySemiBold,
-                    fontSize: 12,
-                  }}
-                >
-                  Total de Troféus
-                </Text>
+                <View style={styles.levelBannerRow}>
+                  <Text
+                    style={{
+                      color: theme.colors.brand.accent,
+                      fontFamily: theme.typography.fontFamily.bodySemiBold,
+                      fontSize: 12,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.6,
+                    }}
+                  >
+                    Meu nível • Nv. {headerModel.level}
+                  </Text>
+                  <Text
+                    style={{
+                      color: theme.colors.text.secondary,
+                      fontFamily: theme.typography.fontFamily.bodySemiBold,
+                      fontSize: 12,
+                    }}
+                  >
+                    {headerModel.levelProgress}% p/ próximo
+                  </Text>
+                </View>
+
+                <View style={[styles.kpiGrid, { gap: theme.spacing[2] }]}>
+                  <View
+                    style={[
+                      styles.kpiCard,
+                      {
+                        backgroundColor: theme.colors.surface.level1,
+                        borderColor: theme.colors.border.subtle,
+                        borderRadius: theme.radius.md,
+                        padding: theme.spacing[3],
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: theme.colors.text.muted,
+                        fontFamily: theme.typography.fontFamily.bodySemiBold,
+                        fontSize: 11,
+                      }}
+                    >
+                      Total de Troféus
+                    </Text>
+                    <Text
+                      style={{
+                        color: theme.colors.text.primary,
+                        fontFamily: theme.typography.fontFamily.display,
+                        fontSize: 24,
+                      }}
+                    >
+                      {statsMetrics.totalEarned}
+                    </Text>
+                    <Text
+                      style={{
+                        color: theme.colors.text.muted,
+                        fontFamily: theme.typography.fontFamily.body,
+                        fontSize: 11,
+                      }}
+                    >
+                      {statsMetrics.platinumGamesCount} platinados
+                    </Text>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.kpiCard,
+                      {
+                        backgroundColor: theme.colors.surface.level1,
+                        borderColor: theme.colors.border.subtle,
+                        borderRadius: theme.radius.md,
+                        padding: theme.spacing[3],
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: theme.colors.text.muted,
+                        fontFamily: theme.typography.fontFamily.bodySemiBold,
+                        fontSize: 11,
+                      }}
+                    >
+                      Raridade Média
+                    </Text>
+                    <Text
+                      style={{
+                        color: theme.colors.brand.accent,
+                        fontFamily: theme.typography.fontFamily.display,
+                        fontSize: 24,
+                      }}
+                    >
+                      {statsMetrics.averageRarityPercent !== null
+                        ? `${statsMetrics.averageRarityPercent}%`
+                        : "—"}
+                    </Text>
+                    <Text
+                      style={{
+                        color: theme.colors.text.muted,
+                        fontFamily: theme.typography.fontFamily.body,
+                        fontSize: 11,
+                      }}
+                    >
+                      {statsMetrics.raritySampleCount > 0
+                        ? `${statsMetrics.raritySampleCount} em cache`
+                        : "Abra um jogo"}
+                    </Text>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.kpiCard,
+                      {
+                        backgroundColor: theme.colors.surface.level1,
+                        borderColor: theme.colors.border.subtle,
+                        borderRadius: theme.radius.md,
+                        padding: theme.spacing[3],
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: theme.colors.text.muted,
+                        fontFamily: theme.typography.fontFamily.bodySemiBold,
+                        fontSize: 11,
+                      }}
+                    >
+                      Conclusão Média
+                    </Text>
+                    <Text
+                      style={{
+                        color: theme.colors.semantic.successText,
+                        fontFamily: theme.typography.fontFamily.display,
+                        fontSize: 24,
+                      }}
+                    >
+                      {statsMetrics.averageCompletionPercent !== null
+                        ? `${statsMetrics.averageCompletionPercent}%`
+                        : "—"}
+                    </Text>
+                    <Text
+                      style={{
+                        color: theme.colors.text.muted,
+                        fontFamily: theme.typography.fontFamily.body,
+                        fontSize: 11,
+                      }}
+                    >
+                      {statsMetrics.cachedTitlesCount} jogos
+                    </Text>
+                  </View>
+                </View>
+              </LinearGradient>
+            </View>
+
+            {/* Pódio dos 3 troféus mais raros */}
+            <View style={{ gap: theme.spacing[2] }}>
+              <SectionHeader
+                title="Pódio de raridade"
+                subtitle="Os 3 troféus mais raros da sua amostra"
+              />
+              <Podium items={rarestTrophies} />
+            </View>
+
+            {/* Gráfico de Troféus por Tipo */}
+            <GlassCard variant="subtle" padding={theme.spacing[4]}>
+              <View style={{ gap: theme.spacing[3] }}>
                 <Text
                   style={{
                     color: theme.colors.text.primary,
                     fontFamily: theme.typography.fontFamily.display,
-                    fontSize: 26,
+                    fontSize: theme.typography.scale.h2.fontSize,
                   }}
                 >
-                  {statsMetrics.totalEarned}
+                  Distribuição por tipo de troféu
                 </Text>
-                <Text
-                  style={{
-                    color: theme.colors.text.muted,
-                    fontFamily: theme.typography.fontFamily.body,
-                    fontSize: 11,
-                  }}
-                >
-                  {statsMetrics.platinumGamesCount} platinados (amostra)
-                </Text>
+
+                {DISTRIBUTION_ITEMS.map((item) => {
+                  const count = headerModel.trophyTotals[item.type];
+                  const pct = statsMetrics.distributionPercent[item.type];
+                  return (
+                    <ProgressBar
+                      key={item.type}
+                      progress={Math.max(pct, count > 0 ? 4 : 0)}
+                      label={`${item.label} • ${count} (${pct}%)`}
+                      showLabel
+                      height={10}
+                    />
+                  );
+                })}
               </View>
-
-              <View
-                style={[
-                  styles.kpiCard,
-                  {
-                    backgroundColor: theme.colors.surface.level1,
-                    borderColor: theme.colors.border.subtle,
-                    borderRadius: theme.radius.md,
-                    padding: theme.spacing[3],
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: theme.colors.text.muted,
-                    fontFamily: theme.typography.fontFamily.bodySemiBold,
-                    fontSize: 12,
-                  }}
-                >
-                  Raridade Média
-                </Text>
-                <Text
-                  style={{
-                    color: theme.colors.brand.accent,
-                    fontFamily: theme.typography.fontFamily.display,
-                    fontSize: 26,
-                  }}
-                >
-                  {statsMetrics.averageRarityPercent !== null
-                    ? `${statsMetrics.averageRarityPercent}%`
-                    : "—"}
-                </Text>
-                <Text
-                  style={{
-                    color: theme.colors.text.muted,
-                    fontFamily: theme.typography.fontFamily.body,
-                    fontSize: 11,
-                  }}
-                >
-                  {statsMetrics.raritySampleCount > 0
-                    ? `${statsMetrics.raritySampleCount} troféus em cache`
-                    : "Abra um jogo para amostrar"}
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.kpiCard,
-                  {
-                    backgroundColor: theme.colors.surface.level1,
-                    borderColor: theme.colors.border.subtle,
-                    borderRadius: theme.radius.md,
-                    padding: theme.spacing[3],
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: theme.colors.text.muted,
-                    fontFamily: theme.typography.fontFamily.bodySemiBold,
-                    fontSize: 12,
-                  }}
-                >
-                  Conclusão Média
-                </Text>
-                <Text
-                  style={{
-                    color: theme.colors.semantic.successText,
-                    fontFamily: theme.typography.fontFamily.display,
-                    fontSize: 26,
-                  }}
-                >
-                  {statsMetrics.averageCompletionPercent !== null
-                    ? `${statsMetrics.averageCompletionPercent}%`
-                    : "—"}
-                </Text>
-                <Text
-                  style={{
-                    color: theme.colors.text.muted,
-                    fontFamily: theme.typography.fontFamily.body,
-                    fontSize: 11,
-                  }}
-                >
-                  {statsMetrics.cachedTitlesCount} jogos em cache
-                </Text>
-              </View>
-            </View>
-
-            {/* Gráfico de Troféus por Tipo */}
-            <View
-              style={[
-                styles.chartCard,
-                {
-                  backgroundColor: theme.colors.surface.level1,
-                  borderColor: theme.colors.border.luminous,
-                  borderRadius: theme.radius.lg,
-                  padding: theme.spacing[4],
-                  gap: theme.spacing[3],
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: theme.colors.text.primary,
-                  fontFamily: theme.typography.fontFamily.display,
-                  fontSize: theme.typography.scale.h2.fontSize,
-                }}
-              >
-                Distribuição por tipo de troféu
-              </Text>
-
-              {DISTRIBUTION_ITEMS.map((item) => {
-                const count = headerModel.trophyTotals[item.type];
-                const pct = statsMetrics.distributionPercent[item.type];
-                return (
-                  <ProgressBar
-                    key={item.type}
-                    progress={Math.max(pct, count > 0 ? 4 : 0)}
-                    label={`${item.label} • ${count} (${pct}%)`}
-                    showLabel
-                    height={10}
-                  />
-                );
-              })}
-            </View>
+            </GlassCard>
           </>
         ) : null}
+
+        {/* Seletor de Aparência (Escuro / Claro / Sistema) */}
+        <GlassCard variant="subtle" padding={theme.spacing[4]} testID="profile-appearance-card">
+          <View style={{ gap: theme.spacing[3] }}>
+            <Text
+              style={{
+                color: theme.colors.text.primary,
+                fontFamily: theme.typography.fontFamily.display,
+                fontSize: theme.typography.scale.h3.fontSize,
+              }}
+            >
+              Aparência
+            </Text>
+            <View style={styles.appearanceRow}>
+              {APPEARANCE_OPTIONS.map((opt) => (
+                <FilterChip
+                  key={opt.value}
+                  label={opt.label}
+                  selected={preference === opt.value}
+                  onPress={() => {
+                    void triggerHaptic("light");
+                    setPreference(opt.value);
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+        </GlassCard>
 
         {__DEV__ ? (
           <Button
@@ -418,65 +560,8 @@ export function ProfileScreen(): React.JSX.Element {
         ) : null}
 
         {/* Privacidade e Limpeza de Cache Local (SEC-24 / LGPD) */}
-        <View
-          style={[
-            styles.aboutCard,
-            {
-              backgroundColor: theme.colors.surface.level1,
-              borderColor: theme.colors.border.subtle,
-              borderRadius: theme.radius.lg,
-              padding: theme.spacing[4],
-              gap: theme.spacing[3],
-            },
-          ]}
-        >
-          <Text
-            style={{
-              color: theme.colors.text.primary,
-              fontFamily: theme.typography.fontFamily.display,
-              fontSize: theme.typography.scale.h3.fontSize,
-            }}
-          >
-            Privacidade & Cache Local (LGPD)
-          </Text>
-          <Text
-            style={{
-              color: theme.colors.text.secondary,
-              fontFamily: theme.typography.fontFamily.body,
-              fontSize: theme.typography.scale.caption.fontSize,
-              lineHeight: theme.typography.scale.caption.lineHeight,
-            }}
-          >
-            O aplicativo consulta apenas dados públicos da PSN sem armazenar credenciais da sua
-            conta. Notas e checklists do Backlog ficam salvos somente neste aparelho.
-          </Text>
-          <Button
-            label={cacheCleared ? "Cache local limpo" : "Limpar cache local de consultas"}
-            variant="secondary"
-            onPress={() => {
-              void triggerHaptic("light");
-              queryClient.clear();
-              setCacheCleared(true);
-            }}
-            fullWidth
-          />
-        </View>
-
-        {/* Seção Sobre (aviso obrigatório de não afiliação) */}
-        <View
-          style={[
-            styles.aboutCard,
-            {
-              backgroundColor: theme.colors.surface.level1,
-              borderColor: theme.colors.border.subtle,
-              borderRadius: theme.radius.lg,
-              padding: theme.spacing[4],
-              gap: theme.spacing[2],
-            },
-          ]}
-        >
-          <View style={styles.aboutHeader}>
-            <ShieldCheck size={18} color={theme.colors.brand.accent} />
+        <GlassCard variant="subtle" padding={theme.spacing[4]}>
+          <View style={{ gap: theme.spacing[3] }}>
             <Text
               style={{
                 color: theme.colors.text.primary,
@@ -484,30 +569,69 @@ export function ProfileScreen(): React.JSX.Element {
                 fontSize: theme.typography.scale.h3.fontSize,
               }}
             >
-              Sobre o BePlatinum
+              Privacidade & Cache Local (LGPD)
+            </Text>
+            <Text
+              style={{
+                color: theme.colors.text.secondary,
+                fontFamily: theme.typography.fontFamily.body,
+                fontSize: theme.typography.scale.caption.fontSize,
+                lineHeight: theme.typography.scale.caption.lineHeight,
+              }}
+            >
+              O aplicativo consulta apenas dados públicos da PSN sem armazenar credenciais da sua
+              conta. Notas e checklists do Backlog ficam salvos somente neste aparelho.
+            </Text>
+            <Button
+              label={cacheCleared ? "Cache local limpo" : "Limpar cache local de consultas"}
+              variant="secondary"
+              onPress={() => {
+                void triggerHaptic("light");
+                queryClient.clear();
+                setCacheCleared(true);
+              }}
+              fullWidth
+            />
+          </View>
+        </GlassCard>
+
+        {/* Seção Sobre (aviso obrigatório de não afiliação) */}
+        <GlassCard variant="subtle" padding={theme.spacing[4]}>
+          <View style={{ gap: theme.spacing[2] }}>
+            <View style={styles.aboutHeader}>
+              <ShieldCheck size={18} color={theme.colors.brand.accent} />
+              <Text
+                style={{
+                  color: theme.colors.text.primary,
+                  fontFamily: theme.typography.fontFamily.display,
+                  fontSize: theme.typography.scale.h3.fontSize,
+                }}
+              >
+                Sobre o BePlatinum
+              </Text>
+            </View>
+            <Text
+              style={{
+                color: theme.colors.text.secondary,
+                fontFamily: theme.typography.fontFamily.bodySemiBold,
+                fontSize: theme.typography.scale.body.fontSize,
+                lineHeight: theme.typography.scale.body.lineHeight,
+              }}
+            >
+              Aplicativo não afiliado à Sony Interactive Entertainment.
+            </Text>
+            <Text
+              style={{
+                color: theme.colors.text.muted,
+                fontFamily: theme.typography.fontFamily.body,
+                fontSize: theme.typography.scale.caption.fontSize,
+                lineHeight: theme.typography.scale.caption.lineHeight,
+              }}
+            >
+              Versão 0.1.0. Todos os ícones, cores e arte visual são autorais.
             </Text>
           </View>
-          <Text
-            style={{
-              color: theme.colors.text.secondary,
-              fontFamily: theme.typography.fontFamily.bodySemiBold,
-              fontSize: theme.typography.scale.body.fontSize,
-              lineHeight: theme.typography.scale.body.lineHeight,
-            }}
-          >
-            Aplicativo não afiliado à Sony Interactive Entertainment.
-          </Text>
-          <Text
-            style={{
-              color: theme.colors.text.muted,
-              fontFamily: theme.typography.fontFamily.body,
-              fontSize: theme.typography.scale.caption.fontSize,
-              lineHeight: theme.typography.scale.caption.lineHeight,
-            }}
-          >
-            Versão 0.1.0. Todos os ícones, cores e arte visual são autorais.
-          </Text>
-        </View>
+        </GlassCard>
       </ScrollView>
     </View>
   );
@@ -517,10 +641,26 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  ambientBg: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 220,
+  },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+  },
+  gradientStatsCard: {
+    overflow: "hidden",
+    borderWidth: 1,
+  },
+  levelBannerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   kpiGrid: {
     flexDirection: "row",
@@ -530,11 +670,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 4,
   },
-  chartCard: {
-    borderWidth: 1,
-  },
-  aboutCard: {
-    borderWidth: 1,
+  appearanceRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
   },
   aboutHeader: {
     flexDirection: "row",

@@ -2,144 +2,97 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@beplatinum/design-tokens";
 import type { UserProfileMock } from "@/mocks/types";
+import { AvatarRing } from "./avatar-ring";
+import { GlassCard } from "./glass-card";
 import { ProgressBar } from "./progress-bar";
 import { TrophyCount } from "./trophy-icon";
 
 export interface ProfileHeaderProps {
   readonly profile: UserProfileMock;
+  readonly large?: boolean;
+  readonly showCrown?: boolean;
 }
 
-export function ProfileHeader({ profile }: ProfileHeaderProps): React.JSX.Element {
+export function ProfileHeader({
+  profile,
+  large = false,
+  showCrown = false,
+}: ProfileHeaderProps): React.JSX.Element {
   const { theme } = useTheme();
 
   return (
-    <View
-      style={[
-        styles.container,
-        {
-          backgroundColor: theme.colors.surface.level1,
-          borderColor: theme.colors.border.luminous,
-          borderRadius: theme.radius.lg,
-          padding: theme.spacing[4],
-          gap: theme.spacing[4],
-        },
-        theme.shadows.card,
-      ]}
-    >
-      <View style={[styles.topRow, { gap: theme.spacing[3] }]}>
-        {/* Avatar autoral com anel luminoso */}
-        <View
-          accessible
-          accessibilityLabel={`Avatar de ${profile.psnId}`}
-          style={[
-            styles.avatar,
-            {
-              backgroundColor: theme.colors.surface.level3,
-              borderColor: profile.avatarAccent,
-            },
-            theme.shadows.glowPrimary,
-          ]}
-        >
-          <Text
-            style={{
-              color: theme.colors.text.primary,
-              fontFamily: theme.typography.fontFamily.display,
-              fontSize: 24,
-            }}
-          >
-            {profile.avatarInitials}
-          </Text>
-        </View>
+    <GlassCard variant="hero" padding={theme.spacing[4]}>
+      <View style={{ gap: theme.spacing[4] }}>
+        <View style={[styles.topRow, { gap: theme.spacing[3] }]}>
+          <AvatarRing
+            initials={profile.avatarInitials}
+            level={profile.level}
+            levelProgress={profile.levelProgress}
+            size={large ? 86 : 68}
+            accentColor={profile.avatarAccent}
+            showCrown={showCrown}
+            accessibilityLabel={`Avatar de ${profile.psnId}`}
+          />
 
-        <View style={styles.identity}>
-          <Text
-            numberOfLines={1}
-            style={{
-              color: theme.colors.text.primary,
-              fontFamily: theme.typography.fontFamily.display,
-              fontSize: theme.typography.scale.h1.fontSize,
-              lineHeight: theme.typography.scale.h1.lineHeight,
-            }}
-          >
-            {profile.psnId}
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={{
-              color: theme.colors.text.secondary,
-              fontFamily: theme.typography.fontFamily.body,
-              fontSize: theme.typography.scale.caption.fontSize,
-            }}
-          >
-            {profile.displayName}
-          </Text>
-          <View style={[styles.levelRow, { marginTop: theme.spacing[2] }]}>
-            <View
-              style={[
-                styles.levelBadge,
-                {
-                  backgroundColor: theme.colors.brand.primarySoft,
-                  borderColor: theme.colors.brand.primary,
-                  borderRadius: theme.radius.xs,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: theme.colors.brand.accent,
-                  fontFamily: theme.typography.fontFamily.display,
-                  fontSize: 13,
-                }}
-              >
-                NV. {profile.level}
-              </Text>
-            </View>
-            <View style={styles.levelBarWrap}>
-              <ProgressBar
-                progress={profile.levelProgress}
-                showLabel={false}
-                height={6}
-                label={`Progresso de nível ${profile.levelProgress}%`}
-              />
-            </View>
+          <View style={styles.identity}>
             <Text
+              numberOfLines={1}
               style={{
-                color: theme.colors.text.muted,
-                fontFamily: theme.typography.fontFamily.bodySemiBold,
-                fontSize: 12,
+                color: theme.colors.text.primary,
+                fontFamily: theme.typography.fontFamily.display,
+                fontSize: large ? theme.typography.scale.display.fontSize : theme.typography.scale.h1.fontSize,
+                lineHeight: large ? theme.typography.scale.display.lineHeight : theme.typography.scale.h1.lineHeight,
               }}
             >
-              {profile.levelProgress}%
+              {profile.psnId}
             </Text>
+            <Text
+              numberOfLines={1}
+              style={{
+                color: theme.colors.text.secondary,
+                fontFamily: theme.typography.fontFamily.body,
+                fontSize: theme.typography.scale.caption.fontSize,
+              }}
+            >
+              {profile.displayName}
+            </Text>
+            <View style={[styles.levelRow, { marginTop: theme.spacing[2] }]}>
+              <View style={styles.levelBarWrap}>
+                <ProgressBar
+                  progress={profile.levelProgress}
+                  showLabel={false}
+                  height={6}
+                  label={`Progresso de nível ${profile.levelProgress}%`}
+                />
+              </View>
+              <Text
+                style={{
+                  color: theme.colors.text.muted,
+                  fontFamily: theme.typography.fontFamily.bodySemiBold,
+                  fontSize: 12,
+                }}
+              >
+                {profile.levelProgress}%
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      <View style={[styles.totalsGrid, { gap: theme.spacing[2] }]}>
-        <TrophyCount type="platinum" count={profile.trophyTotals.platinum} />
-        <TrophyCount type="gold" count={profile.trophyTotals.gold} />
-        <TrophyCount type="silver" count={profile.trophyTotals.silver} />
-        <TrophyCount type="bronze" count={profile.trophyTotals.bronze} />
+        <View style={[styles.totalsGrid, { gap: theme.spacing[2] }]}>
+          <TrophyCount type="platinum" count={profile.trophyTotals.platinum} />
+          <TrophyCount type="gold" count={profile.trophyTotals.gold} />
+          <TrophyCount type="silver" count={profile.trophyTotals.silver} />
+          <TrophyCount type="bronze" count={profile.trophyTotals.bronze} />
+        </View>
       </View>
-    </View>
+    </GlassCard>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    borderWidth: 1,
-  },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 999,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
   },
   identity: {
     flex: 1,
@@ -148,11 +101,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-  },
-  levelBadge: {
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
   },
   levelBarWrap: {
     flex: 1,

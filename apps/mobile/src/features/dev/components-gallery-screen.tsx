@@ -5,17 +5,21 @@ import { useRouter } from "expo-router";
 import { Sparkles } from "lucide-react-native";
 import { useTheme } from "@beplatinum/design-tokens";
 import {
+  AvatarRing,
   Button,
   EmptyState,
   ErrorState,
   FilterChip,
   GameCard,
   GameCardSkeleton,
+  GlassCard,
+  GradientButton,
   Header,
   OfflineBanner,
   PlatinumUnlockAnimation,
   ProfileHeader,
   ProgressBar,
+  ProgressRing,
   RarityBadge,
   SearchInput,
   Skeleton,
@@ -178,6 +182,23 @@ export function ComponentsGalleryScreen(): React.JSX.Element {
             message="Tempo limite ao consultar o perfil público. Tente novamente."
             onRetry={() => {}}
           />
+        </Section>
+
+        <Section title="Vidro, Gradiente & Anéis (2.4b)">
+          <GlassCard variant="hero" contentStyle={{ gap: theme.spacing[3] }}>
+            <View style={styles.rowWrap}>
+              <AvatarRing initials="BP" level={342} levelProgress={72} size={64} showCrown />
+              <ProgressRing progress={88} size={64} strokeWidth={6} almostPlatinum />
+              <ProgressRing progress={100} size={64} strokeWidth={6} />
+            </View>
+            <GradientButton label="Ação Principal em Gradiente" onPress={() => {}} fullWidth />
+            <GradientButton
+              label="Variante Platina"
+              variant="platinum"
+              onPress={() => {}}
+              fullWidth
+            />
+          </GlassCard>
         </Section>
 
         <Section title="PlatinumUnlockAnimation">

@@ -20,7 +20,7 @@ export type ErrorIllustrationVariant = "error" | "offline" | "private";
 export function BrandCrestSvg({ size = 48 }: { readonly size?: number }): React.JSX.Element {
   const { theme } = useTheme();
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityElementsHidden>
+    <Svg width={size} height={size} viewBox="0 0 64 64">
       <Defs>
         <LinearGradient id="bp-crest-grad" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0%" stopColor={theme.colors.brand.accent} stopOpacity={1} />
@@ -59,7 +59,7 @@ export function RaritySealSvg({
 
   if (tier === "ultraRare") {
     return (
-      <Svg width={size} height={size} viewBox="0 0 16 16" accessibilityElementsHidden>
+      <Svg width={size} height={size} viewBox="0 0 16 16">
         <Polygon points="8,1 10.2,5.6 15,8 10.2,10.4 8,15 5.8,10.4 1,8 5.8,5.6" fill={color} />
       </Svg>
     );
@@ -67,7 +67,7 @@ export function RaritySealSvg({
 
   if (tier === "veryRare") {
     return (
-      <Svg width={size} height={size} viewBox="0 0 16 16" accessibilityElementsHidden>
+      <Svg width={size} height={size} viewBox="0 0 16 16">
         <Polygon points="8,1.5 14,8 8,14.5 2,8" fill={color} />
         <Polygon points="8,4.5 11,8 8,11.5 5,8" fill="#0B0F1A" />
       </Svg>
@@ -76,7 +76,7 @@ export function RaritySealSvg({
 
   if (tier === "rare") {
     return (
-      <Svg width={size} height={size} viewBox="0 0 16 16" accessibilityElementsHidden>
+      <Svg width={size} height={size} viewBox="0 0 16 16">
         <Polygon points="8,2 13.5,5.5 11.5,13 4.5,13 2.5,5.5" fill={color} />
       </Svg>
     );
@@ -84,14 +84,14 @@ export function RaritySealSvg({
 
   if (tier === "uncommon") {
     return (
-      <Svg width={size} height={size} viewBox="0 0 16 16" accessibilityElementsHidden>
+      <Svg width={size} height={size} viewBox="0 0 16 16">
         <Polygon points="8,2.5 13,8 8,13.5 3,8" fill={color} />
       </Svg>
     );
   }
 
   return (
-    <Svg width={size} height={size} viewBox="0 0 16 16" accessibilityElementsHidden>
+    <Svg width={size} height={size} viewBox="0 0 16 16">
       <Circle cx="8" cy="8" r="4.5" fill={color} />
     </Svg>
   );
@@ -114,7 +114,7 @@ export function EmptyStateIllustration({
 
   if (variant === "private") {
     return (
-      <Svg width={size} height={size} viewBox="0 0 84 84" accessibilityElementsHidden>
+      <Svg width={size} height={size} viewBox="0 0 84 84">
         <Polygon
           points="42,8 68,20 65,48 42,74 19,48 16,20"
           fill={theme.colors.surface.level2}
@@ -144,7 +144,7 @@ export function EmptyStateIllustration({
 
   if (variant === "search") {
     return (
-      <Svg width={size} height={size} viewBox="0 0 84 84" accessibilityElementsHidden>
+      <Svg width={size} height={size} viewBox="0 0 84 84">
         <Circle
           cx="38"
           cy="38"
@@ -168,7 +168,7 @@ export function EmptyStateIllustration({
   }
 
   return (
-    <Svg width={size} height={size} viewBox="0 0 84 84" accessibilityElementsHidden>
+    <Svg width={size} height={size} viewBox="0 0 84 84">
       <Polygon
         points="42,10 66,24 66,54 42,72 18,54 18,24"
         fill={theme.colors.surface.level2}
@@ -199,7 +199,7 @@ export function ErrorStateIllustration({
 
   if (variant === "offline") {
     return (
-      <Svg width={size} height={size} viewBox="0 0 84 84" accessibilityElementsHidden>
+      <Svg width={size} height={size} viewBox="0 0 84 84">
         <Polygon
           points="42,10 68,24 68,54 42,72 16,54 16,24"
           fill={theme.colors.surface.level2}
@@ -234,7 +234,7 @@ export function ErrorStateIllustration({
   }
 
   return (
-    <Svg width={size} height={size} viewBox="0 0 84 84" accessibilityElementsHidden>
+    <Svg width={size} height={size} viewBox="0 0 84 84">
       <Polygon
         points="42,12 72,66 12,66"
         fill={theme.colors.semantic.errorSoft}

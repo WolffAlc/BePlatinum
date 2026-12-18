@@ -89,7 +89,7 @@ export function TrophyCount({ type, count, compact = false }: TrophyCountProps):
       style={[
         styles.countWrap,
         {
-          backgroundColor: theme.colors.surface.level2,
+          backgroundColor: theme.colors.trophyChipBg,
           borderColor: theme.colors.border.subtle,
           borderRadius: theme.radius.sm,
           paddingHorizontal: compact ? theme.spacing[2] : theme.spacing[3],

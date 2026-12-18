@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { FlatList, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTheme, type TrophyType } from "@beplatinum/design-tokens";
@@ -8,8 +8,10 @@ import {
   EmptyState,
   ErrorState,
   FilterChip,
+  GlassCard,
   Header,
   OfflineBanner,
+  ProgressRing,
   Skeleton,
   TrophyCard,
 } from "@/components";
@@ -172,6 +174,46 @@ export function GameDetailScreen(): React.JSX.Element {
           }}
           ListHeaderComponent={
             <View style={{ gap: theme.spacing[3], marginBottom: theme.spacing[2] }}>
+              {trophies.length > 0 ? (
+                <GlassCard variant="hero" padding={theme.spacing[4]}>
+                  <View style={styles.heroSummaryRow}>
+                    <View style={styles.heroSummaryText}>
+                      <Text
+                        numberOfLines={2}
+                        style={{
+                          color: theme.colors.text.primary,
+                          fontFamily: theme.typography.fontFamily.display,
+                          fontSize: theme.typography.scale.h2.fontSize,
+                        }}
+                      >
+                        {headerTitle}
+                      </Text>
+                      <Text
+                        style={{
+                          color: theme.colors.text.secondary,
+                          fontFamily: theme.typography.fontFamily.body,
+                          fontSize: 13,
+                        }}
+                      >
+                        {trophies.filter((t) => t.unlocked).length} de {trophies.length} troféus
+                        conquistados neste recorte
+                      </Text>
+                    </View>
+                    <ProgressRing
+                      progress={
+                        trophies.length > 0
+                          ? Math.round(
+                              (trophies.filter((t) => t.unlocked).length / trophies.length) * 100,
+                            )
+                          : 0
+                      }
+                      size={74}
+                      strokeWidth={6}
+                    />
+                  </View>
+                </GlassCard>
+              ) : null}
+
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -253,5 +295,14 @@ export function GameDetailScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  heroSummaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  heroSummaryText: {
+    flex: 1,
+    gap: 4,
   },
 });

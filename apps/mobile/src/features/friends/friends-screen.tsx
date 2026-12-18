@@ -2,81 +2,25 @@ import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { ArrowLeftRight, ChevronRight, Crown } from "lucide-react-native";
-import { PsnIdSchema, type CompareSide } from "@beplatinum/shared";
+import { LinearGradient } from "expo-linear-gradient";
+import { ArrowLeftRight, ChevronRight } from "lucide-react-native";
+import { PsnIdSchema } from "@beplatinum/shared";
 import { useTheme } from "@beplatinum/design-tokens";
 import {
-  Button,
   EmptyState,
   ErrorState,
+  GlassCard,
+  GradientButton,
   Header,
   OfflineBanner,
   SearchInput,
+  SectionHeader,
   Skeleton,
-  TrophyCount,
+  VersusCard,
 } from "@/components";
 import { mapApiErrorToCopy } from "@/core/api/error-copy";
 import { useDataSource, usePsnCompareQuery } from "@/core/api/psn-queries";
 import { triggerHaptic } from "@/core/haptics";
-
-interface CompareRowProps {
-  readonly label: string;
-  readonly mine: string | number;
-  readonly theirs: string | number;
-  readonly leader: CompareSide;
-}
-
-function CompareRow({ label, mine, theirs, leader }: CompareRowProps): React.JSX.Element {
-  const { theme } = useTheme();
-  return (
-    <View
-      style={[
-        styles.compareRow,
-        {
-          borderBottomColor: theme.colors.border.subtle,
-          paddingVertical: theme.spacing[2],
-        },
-      ]}
-    >
-      <Text
-        style={[
-          styles.compareVal,
-          {
-            color:
-              leader === "primary" ? theme.colors.brand.accent : theme.colors.text.primary,
-            fontFamily: theme.typography.fontFamily.display,
-          },
-        ]}
-      >
-        {mine}
-      </Text>
-      <Text
-        style={[
-          styles.compareLabel,
-          {
-            color: theme.colors.text.muted,
-            fontFamily: theme.typography.fontFamily.bodySemiBold,
-          },
-        ]}
-      >
-        {label}
-      </Text>
-      <Text
-        style={[
-          styles.compareVal,
-          {
-            textAlign: "right",
-            color:
-              leader === "secondary" ? theme.colors.trophy.gold : theme.colors.text.primary,
-            fontFamily: theme.typography.fontFamily.display,
-          },
-        ]}
-      >
-        {theirs}
-      </Text>
-    </View>
-  );
-}
 
 export function FriendsScreen(): React.JSX.Element {
   const { theme } = useTheme();
@@ -151,16 +95,20 @@ export function FriendsScreen(): React.JSX.Element {
   );
 
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: theme.colors.background.primary, paddingTop: insets.top },
-      ]}
-    >
-      <Header
-        title="Comparar Perfis"
-        subtitle="Duelo direto entre dois PSN IDs públicos"
+    <View style={[styles.container, { backgroundColor: theme.colors.background.primary }]}>
+      <LinearGradient
+        colors={theme.gradients.ambientTop}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.8, y: 1 }}
+        style={styles.ambientBg}
+        pointerEvents="none"
       />
+      <View style={{ paddingTop: insets.top }}>
+        <Header
+          title="Comparar Perfis"
+          subtitle="Duelo direto entre dois PSN IDs públicos"
+        />
+      </View>
 
       <ScrollView
         contentContainerStyle={{
@@ -169,80 +117,71 @@ export function FriendsScreen(): React.JSX.Element {
           paddingBottom: theme.spacing[8],
         }}
       >
-        <View
-          style={[
-            styles.formCard,
-            {
-              backgroundColor: theme.colors.surface.level1,
-              borderColor: theme.colors.border.subtle,
-              borderRadius: theme.radius.lg,
-              padding: theme.spacing[4],
-              gap: theme.spacing[3],
-            },
-          ]}
-        >
-          <SearchInput
-            testID="compare-primary-input"
-            value={effectivePrimaryInput}
-            onChangeText={(txt) => {
-              setPrimaryInput(txt);
-              if (validationError) setValidationError(null);
-            }}
-            placeholder="Perfil A (ex.: player_public_01)"
-          />
-
-          <View style={styles.swapRow}>
-            <View style={{ flex: 1 }}>
-              <SearchInput
-                testID="compare-secondary-input"
-                value={secondaryInput}
-                onChangeText={(txt) => {
-                  setSecondaryInput(txt);
-                  if (validationError) setValidationError(null);
-                }}
-                placeholder="Perfil B (ex.: player_public_02)"
-                onSubmitEditing={handleCompare}
-              />
-            </View>
-            <Pressable
-              testID="compare-swap-button"
-              accessibilityRole="button"
-              accessibilityLabel="Inverter perfis A e B"
-              onPress={handleSwap}
-              style={[
-                styles.swapButton,
-                {
-                  backgroundColor: theme.colors.surface.level2,
-                  borderColor: theme.colors.border.subtle,
-                  borderRadius: theme.radius.md,
-                },
-              ]}
-            >
-              <ArrowLeftRight size={18} color={theme.colors.brand.accent} />
-            </Pressable>
-          </View>
-
-          {validationError ? (
-            <Text
-              testID="compare-validation-error"
-              style={{
-                color: theme.colors.semantic.errorText,
-                fontFamily: theme.typography.fontFamily.bodyMedium,
-                fontSize: 12,
+        <GlassCard padding={theme.spacing[4]}>
+          <View style={{ gap: theme.spacing[3] }}>
+            <SearchInput
+              testID="compare-primary-input"
+              value={effectivePrimaryInput}
+              onChangeText={(txt) => {
+                setPrimaryInput(txt);
+                if (validationError) setValidationError(null);
               }}
-            >
-              {validationError}
-            </Text>
-          ) : null}
+              placeholder="Perfil A (ex.: player_public_01)"
+            />
 
-          <Button
-            testID="compare-submit-button"
-            label="Comparar perfis"
-            onPress={handleCompare}
-            loading={compareQuery.isLoading}
-            fullWidth
-          />
-        </View>
+            <View style={styles.swapRow}>
+              <View style={{ flex: 1 }}>
+                <SearchInput
+                  testID="compare-secondary-input"
+                  value={secondaryInput}
+                  onChangeText={(txt) => {
+                    setSecondaryInput(txt);
+                    if (validationError) setValidationError(null);
+                  }}
+                  placeholder="Perfil B (ex.: player_public_02)"
+                  onSubmitEditing={handleCompare}
+                />
+              </View>
+              <Pressable
+                testID="compare-swap-button"
+                accessibilityRole="button"
+                accessibilityLabel="Inverter perfis A e B"
+                onPress={handleSwap}
+                style={[
+                  styles.swapButton,
+                  {
+                    backgroundColor: theme.colors.surface.level2,
+                    borderColor: theme.colors.border.luminous,
+                    borderRadius: theme.radius.md,
+                  },
+                ]}
+              >
+                <ArrowLeftRight size={18} color={theme.colors.brand.accent} />
+              </Pressable>
+            </View>
+
+            {validationError ? (
+              <Text
+                testID="compare-validation-error"
+                style={{
+                  color: theme.colors.semantic.errorText,
+                  fontFamily: theme.typography.fontFamily.bodyMedium,
+                  fontSize: 12,
+                }}
+              >
+                {validationError}
+              </Text>
+            ) : null}
+
+            <GradientButton
+              testID="compare-submit-button"
+              label="Comparar perfis"
+              onPress={handleCompare}
+              loading={compareQuery.isLoading}
+              fullWidth
+            />
+          </View>
+        </GlassCard>
 
         <OfflineBanner
           testID="compare-stale-banner"
@@ -260,13 +199,12 @@ export function FriendsScreen(): React.JSX.Element {
           <EmptyState
             testID="compare-empty-state"
             variant="search"
-            title="Pronto para comparar"
+            title="Pronto para o Versus"
             description="Informe dois PSN IDs públicos acima para comparar nível, platinas e jogos em comum."
           />
         ) : compareQuery.isLoading ? (
           <View style={{ gap: theme.spacing[3] }} testID="compare-loading">
-            <Skeleton height={220} borderRadius={theme.radius.lg} />
-            <Skeleton height={92} borderRadius={theme.radius.md} />
+            <Skeleton height={260} borderRadius={theme.radius.lg} />
             <Skeleton height={92} borderRadius={theme.radius.md} />
           </View>
         ) : errorInfo ? (
@@ -285,123 +223,18 @@ export function FriendsScreen(): React.JSX.Element {
           />
         ) : compareData ? (
           <>
-            {/* Placar Lado a Lado */}
-            <View
+            <VersusCard
               testID="compare-result-card"
-              style={[
-                styles.compareCard,
-                {
-                  backgroundColor: theme.colors.surface.level1,
-                  borderColor: theme.colors.border.luminous,
-                  borderRadius: theme.radius.lg,
-                  padding: theme.spacing[4],
-                  gap: theme.spacing[3],
-                },
-                theme.shadows.card,
-              ]}
-            >
-              <View style={styles.compareHeader}>
-                <View style={styles.sideIdentity}>
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      color: theme.colors.brand.accent,
-                      fontFamily: theme.typography.fontFamily.display,
-                      fontSize: 18,
-                    }}
-                  >
-                    {compareData.primary.psnId}
-                  </Text>
-                  <TrophyCount
-                    type="platinum"
-                    count={compareData.primary.trophySummary.earnedTrophies.platinum}
-                    compact
-                  />
-                </View>
+              primary={compareData.primary}
+              secondary={compareData.secondary}
+              leaders={compareData.leaders}
+            />
 
-                <Text
-                  style={{
-                    color: theme.colors.text.muted,
-                    fontFamily: theme.typography.fontFamily.bodySemiBold,
-                    fontSize: 12,
-                  }}
-                >
-                  VS
-                </Text>
-
-                <View style={[styles.sideIdentity, { alignItems: "flex-end" }]}>
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      color: theme.colors.trophy.gold,
-                      fontFamily: theme.typography.fontFamily.display,
-                      fontSize: 18,
-                    }}
-                  >
-                    {compareData.secondary.psnId}
-                  </Text>
-                  <TrophyCount
-                    type="platinum"
-                    count={compareData.secondary.trophySummary.earnedTrophies.platinum}
-                    compact
-                  />
-                </View>
-              </View>
-
-              <CompareRow
-                label="Nível"
-                mine={compareData.primary.trophySummary.level}
-                theirs={compareData.secondary.trophySummary.level}
-                leader={compareData.leaders.level}
-              />
-              <CompareRow
-                label="Platinas"
-                mine={compareData.primary.trophySummary.earnedTrophies.platinum}
-                theirs={compareData.secondary.trophySummary.earnedTrophies.platinum}
-                leader={compareData.leaders.platinum}
-              />
-              <CompareRow
-                label="Total de troféus"
-                mine={compareData.primary.trophySummary.totalEarned}
-                theirs={compareData.secondary.trophySummary.totalEarned}
-                leader={compareData.leaders.totalTrophies}
-              />
-              <CompareRow
-                label="Progresso médio"
-                mine={`${compareData.primary.averageProgressPercent}%`}
-                theirs={`${compareData.secondary.averageProgressPercent}%`}
-                leader={compareData.leaders.averageProgress}
-              />
-
-              <View style={styles.leaderBanner}>
-                <Crown size={16} color={theme.colors.trophy.gold} />
-                <Text
-                  style={{
-                    color: theme.colors.text.secondary,
-                    fontFamily: theme.typography.fontFamily.bodySemiBold,
-                    fontSize: 12,
-                  }}
-                >
-                  {compareData.leaders.totalTrophies === "tie"
-                    ? "Empate no total de troféus"
-                    : compareData.leaders.totalTrophies === "primary"
-                      ? `${compareData.primary.psnId} lidera no total de troféus`
-                      : `${compareData.secondary.psnId} lidera no total de troféus`}
-                </Text>
-              </View>
-            </View>
-
-            {/* Jogos em Comum (troféus detalhados sob demanda ao tocar) */}
             <View style={{ gap: theme.spacing[2] }}>
-              <Text
-                style={{
-                  color: theme.colors.text.primary,
-                  fontFamily: theme.typography.fontFamily.display,
-                  fontSize: theme.typography.scale.h2.fontSize,
-                }}
-              >
-                Jogos em comum ({compareData.commonGames.length})
-              </Text>
+              <SectionHeader
+                title={`Jogos em comum (${compareData.commonGames.length})`}
+                subtitle="Toque em um título para abrir troféus sob demanda"
+              />
 
               {compareData.commonGames.length === 0 ? (
                 <EmptyState
@@ -427,7 +260,7 @@ export function FriendsScreen(): React.JSX.Element {
                         },
                       });
                     }}
-                    style={[
+                    style={({ pressed }) => [
                       styles.commonGameCard,
                       {
                         backgroundColor: theme.colors.surface.level1,
@@ -435,7 +268,9 @@ export function FriendsScreen(): React.JSX.Element {
                         borderRadius: theme.radius.md,
                         padding: theme.spacing[3],
                         gap: theme.spacing[2],
+                        opacity: pressed ? 0.9 : 1,
                       },
+                      theme.shadows.card,
                     ]}
                   >
                     <View style={styles.commonHeader}>
@@ -470,7 +305,7 @@ export function FriendsScreen(): React.JSX.Element {
                         style={{
                           color:
                             game.leader === "secondary"
-                              ? theme.colors.trophy.gold
+                              ? theme.colors.trophyText.gold
                               : theme.colors.text.secondary,
                           fontFamily: theme.typography.fontFamily.bodySemiBold,
                           fontSize: 12,
@@ -495,8 +330,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  formCard: {
-    borderWidth: 1,
+  ambientBg: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 220,
   },
   swapRow: {
     flexDirection: "row",
@@ -509,41 +348,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  compareCard: {
-    borderWidth: 1,
-  },
-  compareHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  sideIdentity: {
-    flex: 1,
-    gap: 6,
-  },
-  compareRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: 1,
-  },
-  compareVal: {
-    flex: 1,
-    fontSize: 18,
-    fontVariant: ["tabular-nums"],
-  },
-  compareLabel: {
-    flex: 1.4,
-    textAlign: "center",
-    fontSize: 12,
-  },
-  leaderBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingTop: 4,
   },
   commonGameCard: {
     borderWidth: 1,

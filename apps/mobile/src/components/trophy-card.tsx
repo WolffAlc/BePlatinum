@@ -54,7 +54,7 @@ export const TrophyCard = React.memo(function TrophyCard({
         style={[
           styles.iconBox,
           {
-            backgroundColor: theme.colors.surface.level3,
+            backgroundColor: theme.colors.trophyChipBg,
             borderRadius: theme.radius.sm,
             borderColor: trophy.unlocked
               ? theme.colors.trophy[trophy.type]

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, useColorScheme } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -14,13 +14,37 @@ import {
   Inter_600SemiBold,
   Inter_700Bold,
 } from "@expo-google-fonts/inter";
-import { ThemeProvider, darkTheme } from "@beplatinum/design-tokens";
+import { ThemeProvider, useTheme, type ThemePreference } from "@beplatinum/design-tokens";
 import { DataSourceProvider } from "@/core/api/psn-queries";
+import { loadThemePreference, saveThemePreference } from "@/core/storage/theme-preference";
 
 void SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout(): React.JSX.Element | null {
+function AppNavigatorShell(): React.JSX.Element {
+  const { theme, mode } = useTheme();
   const reducedMotion = useReducedMotion();
+
+  return (
+    <View style={[styles.root, { backgroundColor: theme.colors.background.primary }]}>
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.colors.background.primary },
+          animation: reducedMotion ? "none" : "slide_from_right",
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ animation: "none" }} />
+        <Stack.Screen name="game/[id]" />
+        {__DEV__ ? <Stack.Screen name="dev/components" /> : null}
+      </Stack>
+    </View>
+  );
+}
+
+export default function RootLayout(): React.JSX.Element | null {
+  const systemColorScheme = useColorScheme();
+  const [initialPreference, setInitialPreference] = useState<ThemePreference | null>(null);
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -43,12 +67,22 @@ export default function RootLayout(): React.JSX.Element | null {
   });
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    let active = true;
+    void loadThemePreference().then((pref) => {
+      if (active) setInitialPreference(pref);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if ((fontsLoaded || fontError) && initialPreference !== null) {
       void SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [fontsLoaded, fontError, initialPreference]);
 
-  if (!fontsLoaded && !fontError) {
+  if ((!fontsLoaded && !fontError) || initialPreference === null) {
     return null;
   }
 
@@ -56,21 +90,12 @@ export default function RootLayout(): React.JSX.Element | null {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <DataSourceProvider>
-          <ThemeProvider initialMode="dark">
-            <View style={styles.root}>
-              <StatusBar style="light" />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: darkTheme.colors.background.primary },
-                  animation: reducedMotion ? "none" : "slide_from_right",
-                }}
-              >
-                <Stack.Screen name="(tabs)" options={{ animation: "none" }} />
-                <Stack.Screen name="game/[id]" />
-                {__DEV__ ? <Stack.Screen name="dev/components" /> : null}
-              </Stack>
-            </View>
+          <ThemeProvider
+            initialPreference={initialPreference}
+            systemColorScheme={systemColorScheme}
+            onPreferenceChange={(next) => void saveThemePreference(next)}
+          >
+            <AppNavigatorShell />
           </ThemeProvider>
         </DataSourceProvider>
       </QueryClientProvider>
@@ -81,6 +106,5 @@ export default function RootLayout(): React.JSX.Element | null {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: darkTheme.colors.background.primary,
   },
 });

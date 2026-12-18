@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   CheckSquare,
   Clock,
@@ -19,9 +20,12 @@ import {
   Button,
   EmptyState,
   FilterChip,
+  GlassCard,
+  GradientButton,
   Header,
   PlatinumUnlockAnimation,
   ProgressBar,
+  ProgressRing,
   TrophyIcon,
 } from "@/components";
 import { triggerHaptic } from "@/core/haptics";
@@ -232,16 +236,31 @@ export function RoadmapScreen(): React.JSX.Element {
         { backgroundColor: theme.colors.background.primary, paddingTop: insets.top },
       ]}
     >
+      <LinearGradient
+        colors={theme.gradients.ambientTop}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
+        style={styles.topBackdrop}
+      />
+
       <Header
         title="Roadmap & Backlog"
         subtitle="Salvo localmente neste aparelho"
         rightSlot={
-          <Button
-            testID="backlog-add-toggle"
-            label={showAddForm ? "Fechar" : "+ Jogo"}
-            variant="secondary"
-            onPress={() => setShowAddForm((prev) => !prev)}
-          />
+          showAddForm ? (
+            <Button
+              testID="backlog-add-toggle"
+              label="Fechar"
+              variant="secondary"
+              onPress={() => setShowAddForm(false)}
+            />
+          ) : (
+            <GradientButton
+              testID="backlog-add-toggle"
+              label="+ Jogo"
+              onPress={() => setShowAddForm(true)}
+            />
+          )
         }
       />
 
@@ -249,22 +268,15 @@ export function RoadmapScreen(): React.JSX.Element {
         contentContainerStyle={{
           padding: theme.spacing[4],
           gap: theme.spacing[4],
-          paddingBottom: theme.spacing[8],
+          paddingBottom: 112,
         }}
       >
         {/* Aviso de Privacidade Local & Backup */}
-        <View
+        <GlassCard
           testID="backlog-privacy-notice"
-          style={[
-            styles.noticeBox,
-            {
-              backgroundColor: theme.colors.surface.level1,
-              borderColor: theme.colors.border.subtle,
-              borderRadius: theme.radius.md,
-              padding: theme.spacing[3],
-              gap: theme.spacing[2],
-            },
-          ]}
+          variant="subtle"
+          padding={theme.spacing[3]}
+          contentStyle={{ gap: theme.spacing[2] }}
         >
           <View style={styles.noticeHeader}>
             <ShieldAlert size={16} color={theme.colors.brand.accent} />
@@ -306,7 +318,7 @@ export function RoadmapScreen(): React.JSX.Element {
               leftIcon={<Trash2 size={14} color={theme.colors.semantic.errorText} />}
             />
           </View>
-        </View>
+        </GlassCard>
 
         {feedbackMessage ? (
           <View
@@ -340,18 +352,11 @@ export function RoadmapScreen(): React.JSX.Element {
 
         {/* Formulário de criação */}
         {showAddForm ? (
-          <View
+          <GlassCard
             testID="backlog-add-form"
-            style={[
-              styles.card,
-              {
-                backgroundColor: theme.colors.surface.level1,
-                borderColor: theme.colors.border.luminous,
-                borderRadius: theme.radius.lg,
-                padding: theme.spacing[4],
-                gap: theme.spacing[3],
-              },
-            ]}
+            variant="glass"
+            padding={theme.spacing[4]}
+            contentStyle={{ gap: theme.spacing[3] }}
           >
             <Text
               style={{
@@ -464,13 +469,13 @@ export function RoadmapScreen(): React.JSX.Element {
               </Text>
             ) : null}
 
-            <Button
+            <GradientButton
               testID="backlog-save-new-button"
               label="Salvar no aparelho"
               onPress={() => void handleCreateItem()}
               fullWidth
             />
-          </View>
+          </GlassCard>
         ) : null}
 
         {/* Filtros de ordenação e status */}
@@ -539,25 +544,26 @@ export function RoadmapScreen(): React.JSX.Element {
                 : item.progressPercent;
 
             return (
-              <View
+              <GlassCard
                 key={item.id}
                 testID={`backlog-card-${item.id}`}
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: theme.colors.surface.level1,
-                    borderColor:
-                      item.status === "platinum"
-                        ? theme.colors.trophy.platinum
-                        : theme.colors.border.luminous,
-                    borderRadius: theme.radius.lg,
-                    padding: theme.spacing[4],
-                    gap: theme.spacing[3],
-                  },
-                  theme.shadows.card,
-                ]}
+                variant="subtle"
+                disableBlur
+                padding={theme.spacing[4]}
+                contentStyle={{ gap: theme.spacing[3] }}
+                style={
+                  item.status === "platinum"
+                    ? { borderColor: theme.colors.trophy.platinum }
+                    : undefined
+                }
               >
                 <View style={styles.cardHeader}>
+                  <ProgressRing
+                    progress={checklistProgress}
+                    size={46}
+                    strokeWidth={4}
+                    almostPlatinum={checklistProgress >= 80 && checklistProgress < 100}
+                  />
                   <Text
                     style={{
                       flex: 1,
@@ -760,7 +766,7 @@ export function RoadmapScreen(): React.JSX.Element {
                     ]}
                   />
                 </View>
-              </View>
+              </GlassCard>
             );
           })
         )}
@@ -841,8 +847,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  noticeBox: {
-    borderWidth: 1,
+  topBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 170,
   },
   noticeHeader: {
     flexDirection: "row",

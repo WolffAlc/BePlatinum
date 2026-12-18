@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@beplatinum/design-tokens";
 import type { GameMock } from "@/mocks/types";
 import { ProgressBar } from "./progress-bar";
@@ -58,18 +59,22 @@ export const GameCard = React.memo(function GameCard({
         theme.shadows.card,
       ]}
     >
-      {/* Capa autoral estilizada (sem arte/marcas Sony) */}
-      <View
+      {/* Capa autoral estilizada em gradiente (sem arte/marcas Sony) */}
+      <LinearGradient
+        colors={[theme.colors.surface.level2, theme.colors.surface.level3]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
         style={[
           styles.cover,
           {
             borderRadius: theme.radius.md,
-            backgroundColor: theme.colors.surface.level2,
-            borderColor: game.coverAccent,
+            borderColor: game.hasPlatinum
+              ? theme.colors.trophy.platinum
+              : game.coverAccent,
           },
         ]}
       >
-        <View style={[styles.coverOrb, { backgroundColor: game.coverSecondary, opacity: 0.25 }]} />
+        <View style={[styles.coverOrb, { backgroundColor: game.coverAccent, opacity: 0.22 }]} />
         <Text
           style={{
             color: theme.colors.text.primary,
@@ -80,7 +85,7 @@ export const GameCard = React.memo(function GameCard({
         >
           {game.coverMonogram}
         </Text>
-      </View>
+      </LinearGradient>
 
       <View style={styles.content}>
         <View style={styles.topRow}>
