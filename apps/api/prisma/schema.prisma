@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ProfileSnapshot {
+  psnId     String   @id
+  accountId String
+  payload   Json
+  fetchedAt DateTime @default(now())
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+model TitlesSnapshot {
+  id             String   @id @default(cuid())
+  accountId      String
+  offset         Int
+  limit          Int
+  totalItemCount Int
+  payload        Json
+  fetchedAt      DateTime @default(now())
+  expiresAt      DateTime
+  updatedAt      DateTime @updatedAt
+
+  @@unique([accountId, offset, limit])
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+model TitleTrophiesSnapshot {
+  id              String   @id @default(cuid())
+  accountId       String
+  communicationId String
+  serviceName     String
+  trophyGroupId   String
+  offset          Int
+  limit           Int
+  payload         Json
+  fetchedAt       DateTime @default(now())
+  expiresAt       DateTime
+  updatedAt       DateTime @updatedAt
+
+  @@unique([accountId, communicationId, serviceName, trophyGroupId, offset, limit])
+  @@index([accountId, communicationId])
+  @@index([expiresAt])
+}
+
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  description String   @default("")
+  updatedAt   DateTime @updatedAt
+}
+
+model PrivacyOptOut {
+  psnId       String   @id
+  accountId   String?
+  reason      String   @default("user_request")
+  requestedAt DateTime @default(now())
+
+  @@index([accountId])
+}

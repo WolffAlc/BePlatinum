@@ -1,0 +1,85 @@
+{
+  "searchMetadata": {
+    "accountId": "anon-player_public_01",
+    "onlineId": "player_public_01",
+    "isPsPlus": false,
+    "country": "BR",
+    "language": "pt"
+  },
+  "legacyProfile": {
+    "onlineId": "player_public_01",
+    "accountId": "anon-player_public_01",
+    "npId": "anon-npid-player_public_01",
+    "avatarUrls": [
+      {
+        "size": "l",
+        "avatarUrl": "https://example.invalid/avatar.png"
+      }
+    ],
+    "plus": 0,
+    "aboutMe": "",
+    "languagesUsed": [
+      "pt"
+    ],
+    "trophySummary": {
+      "level": 339,
+      "progress": 75,
+      "earnedTrophies": {
+        "platinum": 67,
+        "gold": 242,
+        "silver": 715,
+        "bronze": 2159
+      }
+    },
+    "isOfficiallyVerified": false,
+    "personalDetailSharing": "no",
+    "personalDetailSharingRequestMessageFlag": false,
+    "friendRelation": "no",
+    "requestMessageFlag": false,
+    "blocking": false,
+    "following": false
+  },
+  "accountProfile": {
+    "onlineId": "player_public_01",
+    "aboutMe": "",
+    "avatars": [
+      {
+        "size": "s",
+        "url": "https://example.invalid/avatar.png"
+      },
+      {
+        "size": "xl",
+        "url": "https://example.invalid/avatar.png"
+      },
+      {
+        "size": "l",
+        "url": "https://example.invalid/avatar.png"
+      },
+      {
+        "size": "m",
+        "url": "https://example.invalid/avatar.png"
+      }
+    ],
+    "languages": [
+      "pt-PT"
+    ],
+    "isPlus": false,
+    "isOfficiallyVerified": false,
+    "isMe": false
+  },
+  "trophySummary": {
+    "accountId": "anon-player_public_01",
+    "trophyLevel": 339,
+    "trophyPoint": 95715,
+    "trophyLevelBasePoint": 95040,
+    "trophyLevelNextPoint": 95940,
+    "progress": 75,
+    "tier": 4,
+    "earnedTrophies": {
+      "bronze": 2159,
+      "silver": 715,
+      "gold": 242,
+      "platinum": 67
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "psn-spike",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Spike técnico controlado da integração PSN com psn-api (fora do código de produção).",
+  "scripts": {
+    "spike": "node --experimental-strip-types ./run-spike.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "psn-api": "^2.18.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "typescript": "^5.8.3"
+  }
+}

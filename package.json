@@ -1,0 +1,31 @@
+{
+  "name": "beplatinum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BePlatinum — App mobile para caçadores de troféus PlayStation (não afiliado à Sony Interactive Entertainment).",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:mobile": "pnpm --filter @beplatinum/mobile start",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md}\"",
+    "test": "pnpm -r test",
+    "audit:all": "pnpm audit && pnpm --prefix scripts/psn-spike audit"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "esbuild"
+    ]
+  }
+}

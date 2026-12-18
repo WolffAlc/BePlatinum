@@ -1,0 +1,89 @@
+{
+  "ranAt": "2026-12-18T02:23:14.451Z",
+  "delayMs": 1500,
+  "metrics": [
+    {
+      "step": "auth.exchangeNpssoForAccessCode",
+      "status": "ok",
+      "durationMs": 590
+    },
+    {
+      "step": "auth.exchangeAccessCodeForAuthTokens",
+      "status": "ok",
+      "durationMs": 560,
+      "notes": "accessExpiresIn=3599s, refreshExpiresIn=863999s"
+    },
+    {
+      "step": "profile.makeUniversalSearch(primary)",
+      "status": "ok",
+      "durationMs": 339,
+      "notes": "results=0"
+    },
+    {
+      "step": "profile.getProfileFromUserName(primary)",
+      "status": "ok",
+      "durationMs": 719
+    },
+    {
+      "step": "profile.getProfileFromAccountId(primary)",
+      "status": "ok",
+      "durationMs": 312
+    },
+    {
+      "step": "profile.getUserTrophyProfileSummary(primary)",
+      "status": "ok",
+      "durationMs": 295
+    },
+    {
+      "step": "trophies.getUserTitles(primary, limit=5)",
+      "status": "ok",
+      "durationMs": 307,
+      "notes": "totalItemCount=0, returned=0"
+    },
+    {
+      "step": "profile.makeUniversalSearch(public)",
+      "status": "ok",
+      "durationMs": 274,
+      "notes": "results=15"
+    },
+    {
+      "step": "profile.getProfileFromUserName(public)",
+      "status": "ok",
+      "durationMs": 341
+    },
+    {
+      "step": "profile.getProfileFromAccountId(public)",
+      "status": "ok",
+      "durationMs": 308
+    },
+    {
+      "step": "profile.getUserTrophyProfileSummary(public)",
+      "status": "ok",
+      "durationMs": 305
+    },
+    {
+      "step": "trophies.getUserTitles(public, limit=5)",
+      "status": "ok",
+      "durationMs": 441,
+      "notes": "totalItemCount=90, returned=5"
+    },
+    {
+      "step": "trophies.getTitleTrophies(limit=15)",
+      "status": "ok",
+      "durationMs": 272,
+      "notes": "totalItemCount=55, returned=15"
+    },
+    {
+      "step": "trophies.getUserTrophiesEarnedForTitle(limit=15)",
+      "status": "ok",
+      "durationMs": 302,
+      "notes": "totalItemCount=55, returned=15"
+    },
+    {
+      "step": "profile.privateCheck",
+      "status": "skipped",
+      "durationMs": 0,
+      "notes": "PSN_TEST_PRIVATE_ID não informado"
+    }
+  ]
+}

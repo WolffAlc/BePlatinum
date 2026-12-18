@@ -1,0 +1,145 @@
+{
+  "trophySetVersion": "01.00",
+  "hasTrophyGroups": false,
+  "trophies": [
+    {
+      "trophyId": 0,
+      "trophyHidden": false,
+      "trophyType": "platinum",
+      "trophyName": "Vice Got a Price!",
+      "trophyDetail": "Congratulations! You're a Leonida Legend.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/de0e005c-dcd4-4d92-b561-600f04880c7b.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 1,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "Just Like Paradise",
+      "trophyDetail": "Complete Gone Fishing.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/54be3243-2d20-4b5c-8c26-f4208c365aee.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 2,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "Paradise Lost",
+      "trophyDetail": "Complete Chapter 1.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/99df9de1-dd5c-4110-95da-7e1cba86f23a.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 3,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "T**s Ass Drug Money",
+      "trophyDetail": "Complete Chapter 2.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/8a7c5bc6-16e0-46b9-97b8-873fb4663540.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 4,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "Vice City, Baby!",
+      "trophyDetail": "Complete Chapter 3.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/ff991ba9-8ecc-4630-9dee-51f95cbfd749.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 5,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "Top Of The World, Ma",
+      "trophyDetail": "Complete Chapter 4.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/161467e5-748f-4cff-8b18-f2095d7e5d63.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 6,
+      "trophyHidden": true,
+      "trophyType": "gold",
+      "trophyName": "You Gotta Know When to Get Off",
+      "trophyDetail": "Complete the final mission.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/6dede859-6f77-4069-8a29-2587eaf584c1.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 7,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "Trust",
+      "trophyDetail": "Complete Breakfast Run.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/c66389f7-9630-4b18-853a-05a51b28d9a0.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 8,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "Break the Bank",
+      "trophyDetail": "Complete The Cartel Heist.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/03d8a09b-83e9-4c51-b292-d7022d5fa456.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 9,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "Family Matters",
+      "trophyDetail": "Complete Child's Play.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/658cea7a-5306-475a-b4f2-00997433dbc5.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 10,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "DWNFALL",
+      "trophyDetail": "Complete Headliners.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/431aec66-bb6b-467f-928e-b1caef6c7a22.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 11,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "Hi-Jacked",
+      "trophyDetail": "Complete VCIA Takedown.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/d67049c9-f902-4952-9faa-638de723e72f.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 12,
+      "trophyHidden": true,
+      "trophyType": "bronze",
+      "trophyName": "Snow Storm",
+      "trophyDetail": "Complete Operation Savage Glory.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/21283e54-1eb9-4576-88cc-c646047e8148.png",
+      "trophyGroupId": "default"
+    },
+    {
+      "trophyId": 13,
+      "trophyHidden": false,
+      "trophyType": "gold",
+      "trophyName": "A Long Road",
+      "trophyDetail": "Attain 100% Completion.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/de7fdd32-185d-4664-b82d-046055ceadad.png",
+      "trophyGroupId": "default",
+      "trophyProgressTargetValue": "100"
+    },
+    {
+      "trophyId": 14,
+      "trophyHidden": false,
+      "trophyType": "silver",
+      "trophyName": "Cunning Stunts",
+      "trophyDetail": "Complete 250 Stunts.",
+      "trophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/62396ecb-8d4c-4d9a-9827-9854f4286afc.png",
+      "trophyGroupId": "default",
+      "trophyProgressTargetValue": "250"
+    }
+  ],
+  "nextOffset": 15,
+  "totalItemCount": 55
+}

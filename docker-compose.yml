@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: beplatinum-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: beplatinum
+      POSTGRES_PASSWORD: beplatinum_dev_password
+      POSTGRES_DB: beplatinum
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - beplatinum_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U beplatinum -d beplatinum"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: beplatinum-redis
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-beplatinum_dev_redis}"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - beplatinum_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-beplatinum_dev_redis}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  beplatinum_pgdata:
+  beplatinum_redisdata:

@@ -1,0 +1,138 @@
+{
+  "totalItemCount": 90,
+  "nextOffset": 5,
+  "trophyTitles": [
+    {
+      "npServiceName": "trophy2",
+      "npCommunicationId": "NPWR21085_00",
+      "trophySetVersion": "01.00",
+      "trophyTitleName": "Grand Theft Auto VI",
+      "trophyTitleIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/a71143e7-a67a-434e-b61d-38653cf9608f.png",
+      "platinumTrophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21085_00/de0e005c-dcd4-4d92-b561-600f04880c7b.png",
+      "trophyTitlePlatform": "PS5",
+      "hasTrophyGroups": false,
+      "trophyGroupCount": 1,
+      "definedTrophies": {
+        "bronze": 46,
+        "silver": 6,
+        "gold": 2,
+        "platinum": 1
+      },
+      "progress": 27,
+      "earnedTrophies": {
+        "bronze": 19,
+        "silver": 0,
+        "gold": 0,
+        "platinum": 0
+      },
+      "hiddenFlag": false,
+      "lastUpdatedDateTime": "2026-12-12T23:41:17Z"
+    },
+    {
+      "npServiceName": "trophy2",
+      "npCommunicationId": "NPWR24059_00",
+      "trophySetVersion": "01.01",
+      "trophyTitleName": "Grand Theft Auto: San Andreas – The Definitive Edition",
+      "trophyTitleIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR24059_00/e64eede9-34dd-4459-bbd9-44261cf39552.png",
+      "platinumTrophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR24059_00/664de3d1-e676-41a3-9a9a-d3837d2cb5d2.png",
+      "trophyTitlePlatform": "PS5",
+      "hasTrophyGroups": false,
+      "trophyGroupCount": 1,
+      "definedTrophies": {
+        "bronze": 21,
+        "silver": 8,
+        "gold": 5,
+        "platinum": 1
+      },
+      "progress": 28,
+      "earnedTrophies": {
+        "bronze": 7,
+        "silver": 3,
+        "gold": 1,
+        "platinum": 0
+      },
+      "hiddenFlag": false,
+      "lastUpdatedDateTime": "2026-11-17T01:09:22Z"
+    },
+    {
+      "npServiceName": "trophy",
+      "npCommunicationId": "NPWR26627_00",
+      "trophySetVersion": "01.07",
+      "trophyTitleName": "God of War Ragnarök",
+      "trophyTitleDetail": "God of War Ragnarök",
+      "trophyTitleIconUrl": "https://image.api.playstation.com/trophy/np/NPWR26627_00_001DA171AB082952D14B66D843550C9876663DC7F4/8B5016BB9F0510686F1C397933F4AD7A12369CF7.PNG",
+      "platinumTrophyIconUrl": "https://image.api.playstation.com/trophy/np/NPWR26627_00_001DA171AB082952D14B66D843550C9876663DC7F4/78F9F48988C9A58D16F2E7616808799C5F22B98D.PNG",
+      "trophyTitlePlatform": "PS4",
+      "hasTrophyGroups": true,
+      "trophyGroupCount": 2,
+      "definedTrophies": {
+        "bronze": 27,
+        "silver": 16,
+        "gold": 4,
+        "platinum": 1
+      },
+      "progress": 0,
+      "earnedTrophies": {
+        "bronze": 0,
+        "silver": 0,
+        "gold": 0,
+        "platinum": 0
+      },
+      "hiddenFlag": false,
+      "lastUpdatedDateTime": "2026-11-09T23:36:02Z"
+    },
+    {
+      "npServiceName": "trophy2",
+      "npCommunicationId": "NPWR21647_00",
+      "trophySetVersion": "01.05",
+      "trophyTitleName": "Grand Theft Auto V",
+      "trophyTitleIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21647_00/26efdb55-9e6d-4de9-943f-6b95768ae607.png",
+      "platinumTrophyIconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR21647_00/8f7cad12-95b0-4040-a320-700466ca64d8.png",
+      "trophyTitlePlatform": "PS5",
+      "hasTrophyGroups": true,
+      "trophyGroupCount": 4,
+      "definedTrophies": {
+        "bronze": 59,
+        "silver": 15,
+        "gold": 3,
+        "platinum": 1
+      },
+      "progress": 73,
+      "earnedTrophies": {
+        "bronze": 49,
+        "silver": 6,
+        "gold": 3,
+        "platinum": 1
+      },
+      "hiddenFlag": false,
+      "lastUpdatedDateTime": "2026-10-09T19:03:00Z"
+    },
+    {
+      "npServiceName": "trophy",
+      "npCommunicationId": "NPWR00773_00",
+      "trophySetVersion": "01.00",
+      "trophyTitleName": "Spec Ops: The Line",
+      "trophyTitleDetail": "Spec Ops: The Line",
+      "trophyTitleIconUrl": "https://image.api.playstation.com/trophy/np/NPWR00773_00_00791EFEF7C712DB518AC29EB03B3FF326F815B5E9/5835AC24071BFF8B4934DE051CA108A24DE887B7.PNG",
+      "platinumTrophyIconUrl": "https://image.api.playstation.com/trophy/np/NPWR00773_00_00791EFEF7C712DB518AC29EB03B3FF326F815B5E9/9E509480638D8921CF389C18ECCBEE1961CB9F81.PNG",
+      "trophyTitlePlatform": "PS3",
+      "hasTrophyGroups": false,
+      "trophyGroupCount": 1,
+      "definedTrophies": {
+        "bronze": 42,
+        "silver": 5,
+        "gold": 3,
+        "platinum": 1
+      },
+      "progress": 100,
+      "earnedTrophies": {
+        "bronze": 42,
+        "silver": 5,
+        "gold": 3,
+        "platinum": 1
+      },
+      "hiddenFlag": false,
+      "lastUpdatedDateTime": "2026-08-01T21:25:44Z"
+    }
+  ]
+}
