@@ -207,7 +207,7 @@ export class CachedPsnService {
           response: {
             data: toPublicProfile(parsed.data.profile),
             meta: {
-              source: this.isMock() ? "mock" : "cache",
+              source: "cache",
               cachedAt: cached.cachedAt,
               stale: false,
               staleReason: null,
@@ -330,7 +330,7 @@ export class CachedPsnService {
         return {
           data: parsed.data,
           meta: {
-            source: this.isMock() ? "mock" : "cache",
+            source: "cache",
             cachedAt: cached.cachedAt,
             stale: resolvedProfile.response.meta.stale,
             staleReason: resolvedProfile.response.meta.staleReason ?? null,
@@ -461,7 +461,7 @@ export class CachedPsnService {
         return {
           data: parsed.data,
           meta: {
-            source: this.isMock() ? "mock" : "cache",
+            source: "cache",
             cachedAt: cached.cachedAt,
             stale: resolvedProfile.response.meta.stale,
             staleReason: resolvedProfile.response.meta.staleReason ?? null,

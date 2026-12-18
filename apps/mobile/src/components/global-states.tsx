@@ -9,6 +9,7 @@ export interface EmptyStateProps {
   readonly description: string;
   readonly actionLabel?: string;
   readonly onAction?: () => void;
+  readonly testID?: string;
 }
 
 export function EmptyState({
@@ -16,11 +17,13 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  testID,
 }: EmptyStateProps): React.JSX.Element {
   const { theme } = useTheme();
 
   return (
     <View
+      testID={testID}
       accessible
       style={[
         styles.box,
@@ -81,6 +84,7 @@ export interface ErrorStateProps {
   readonly message: string;
   readonly onRetry?: () => void;
   readonly retryLabel?: string;
+  readonly testID?: string;
 }
 
 export function ErrorState({
@@ -88,11 +92,13 @@ export function ErrorState({
   message,
   onRetry,
   retryLabel = "Tentar novamente",
+  testID,
 }: ErrorStateProps): React.JSX.Element {
   const { theme } = useTheme();
 
   return (
     <View
+      testID={testID}
       accessible
       accessibilityRole="alert"
       style={[
@@ -149,17 +155,20 @@ export function ErrorState({
 export interface OfflineBannerProps {
   readonly visible?: boolean;
   readonly message?: string;
+  readonly testID?: string;
 }
 
 export function OfflineBanner({
   visible = true,
   message = "Modo offline • Exibindo dados em cache local",
+  testID,
 }: OfflineBannerProps): React.JSX.Element | null {
   const { theme } = useTheme();
   if (!visible) return null;
 
   return (
     <View
+      testID={testID}
       accessible
       accessibilityRole="alert"
       style={[

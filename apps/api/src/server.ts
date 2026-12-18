@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
-import Redis from "ioredis";
+import type Redis from "ioredis";
 import {
   EncryptedRedisSessionStore,
   MockPsnProvider,
@@ -18,6 +18,7 @@ import {
   type CacheStore,
   type SnapshotRepository,
 } from "./infra/cache";
+import { createRedisClient } from "./infra/redis";
 import { NpssoRotationMonitor } from "./jobs/npsso-monitor";
 
 async function start(): Promise<void> {
@@ -35,9 +36,9 @@ async function start(): Promise<void> {
 
   let cacheStore: CacheStore = new InMemoryCacheStore();
   if (env.REDIS_URL) {
-    redis = new Redis(env.REDIS_URL, {
-      maxRetriesPerRequest: 2,
-      lazyConnect: true,
+    redis = createRedisClient({
+      url: env.REDIS_URL,
+      tlsRejectUnauthorized: env.REDIS_TLS_REJECT_UNAUTHORIZED,
     });
     await redis.connect();
     cacheStore = new RedisCacheStore(redis);

@@ -28,6 +28,7 @@ export function Header({ title, subtitle, onBack, rightSlot }: HeaderProps): Rea
       <View style={styles.leftRow}>
         {onBack ? (
           <Pressable
+            testID="header-back-button"
             accessibilityRole="button"
             accessibilityLabel="Voltar"
             onPress={onBack}

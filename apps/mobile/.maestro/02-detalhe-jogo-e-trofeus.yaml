@@ -1,0 +1,30 @@
+appId: ${MAESTRO_APP_ID:-host.exp.exponent}
+---
+- launchApp
+- tapOn:
+    id: "tab-trophies"
+- tapOn:
+    id: "trophies-psn-input"
+- eraseText: 32
+- inputText: "player_public_01"
+- hideKeyboard
+- tapOn:
+    id: "trophies-psn-search-button"
+- extendedWaitUntil:
+    visible:
+      id: "trophies-game-card-NPWR21085_00"
+    timeout: 15000
+- tapOn:
+    id: "trophies-game-card-NPWR21085_00"
+- extendedWaitUntil:
+    visible: "Vice Got a Price!"
+    timeout: 15000
+- assertVisible: "Grand Theft Auto VI"
+- tapOn: "Platina"
+- assertVisible: "Vice Got a Price!"
+- tapOn: "Ultra raro (≤ 5%)"
+- tapOn: "Todos tipos"
+- tapOn: "Qualquer raridade"
+- tapOn:
+    id: "header-back-button"
+- assertVisible: "Troféus"

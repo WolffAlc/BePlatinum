@@ -20,6 +20,7 @@ import { serializeRedactedRequest } from "../core/logger";
 import { FeatureFlagsService, InMemoryFlagsRepository } from "../flags/flags-service";
 import { buildApp } from "../app";
 import { InMemoryCacheStore, InMemorySnapshotRepository } from "../infra/cache";
+import { buildRedisClientOptions } from "../infra/redis";
 import { NpssoRotationMonitor } from "../jobs/npsso-monitor";
 import { CachedPsnService } from "../modules/psn/psn-service";
 
@@ -683,5 +684,59 @@ describe("Red Team Remediation Verification (RT-01..RT-12)", () => {
     const flags = await flagsService.getFlags();
     expect(flags.psnNpssoLoginEnabled).toBe(false);
     expect(flags.psnPublicLookupEnabled).toBe(true);
+  });
+
+  it("2.1: configures TLS options for rediss:// (Upstash) and validates REDIS_URL/DATABASE_URL schemes", () => {
+    const tlsOpts = buildRedisClientOptions({
+      url: "rediss://default:secret@example-redis.upstash.io:6379",
+    });
+    expect(tlsOpts.tls).toEqual({
+      servername: "example-redis.upstash.io",
+      rejectUnauthorized: true,
+    });
+
+    const plainOpts = buildRedisClientOptions({ url: "redis://localhost:6379" });
+    expect(plainOpts.tls).toBeUndefined();
+
+    expect(() => buildRedisClientOptions({ url: "https://invalid-scheme" })).toThrow();
+    expect(() => parseEnv({ NODE_ENV: "development", REDIS_URL: "http://localhost:6379" })).toThrow();
+    expect(() =>
+      parseEnv({ NODE_ENV: "development", DATABASE_URL: "mysql://user:pass@localhost:3306/db" }),
+    ).toThrow();
+    expect(
+      parseEnv({
+        NODE_ENV: "development",
+        REDIS_URL: "rediss://default:secret@example.upstash.io:6379",
+        DATABASE_URL: "postgresql://user:pass@ep-cool.neon.tech/neondb?sslmode=require",
+      }).REDIS_URL,
+    ).toContain("rediss://");
+  });
+
+  it("2.3: serves deterministic stale_player_01 snapshot for Maestro E2E stale banner check", async () => {
+    const app = await buildApp({ psnProvider: new MockPsnProvider() });
+    const res = await app.inject({ method: "GET", url: "/v1/profiles/stale_player_01" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().meta.stale).toBe(true);
+    expect(res.json().meta.source).toBe("stale-cache");
+
+    const titlesRes = await app.inject({
+      method: "GET",
+      url: "/v1/profiles/stale_player_01/titles?limit=25&offset=0",
+    });
+    expect(titlesRes.statusCode).toBe(200);
+    expect(titlesRes.json().meta.stale).toBe(true);
+    await app.close();
+  });
+
+  it("2.1: reports meta.source='mock' on miss and meta.source='cache' on subsequent cache hit", async () => {
+    const app = await buildApp({ psnProvider: new MockPsnProvider() });
+    const first = await app.inject({ method: "GET", url: "/v1/profiles/player_public_01" });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().meta.source).toBe("mock");
+
+    const second = await app.inject({ method: "GET", url: "/v1/profiles/player_public_01" });
+    expect(second.statusCode).toBe(200);
+    expect(second.json().meta.source).toBe("cache");
+    await app.close();
   });
 });

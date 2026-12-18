@@ -1,0 +1,121 @@
+name: CI — BePlatinum
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-gate:
+    name: Typecheck, Lint, Tests, Portão Postgres/Redis e Audit
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: beplatinum_ci
+          POSTGRES_PASSWORD: beplatinum_ci_password
+          POSTGRES_DB: beplatinum_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U beplatinum_ci -d beplatinum_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://beplatinum_ci:beplatinum_ci_password@localhost:5432/beplatinum_ci?schema=public
+      REDIS_URL: redis://localhost:6379
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm --filter @beplatinum/api prisma:generate
+
+      - name: Typecheck workspace
+        run: pnpm typecheck
+
+      - name: Lint mobile app
+        run: pnpm --filter @beplatinum/mobile lint
+
+      - name: Run unit and in-memory integration tests
+        run: pnpm test
+
+      - name: Apply Prisma migrations & seed on CI Postgres
+        run: |
+          pnpm --filter @beplatinum/api prisma:migrate:deploy
+          pnpm --filter @beplatinum/api prisma:seed
+
+      - name: Run Portão de Entrada suite against real Postgres & Redis
+        run: pnpm --filter @beplatinum/api test:gate
+
+      - name: Audit dependencies (fail on critical, log all)
+        run: |
+          pnpm audit --audit-level=critical
+          pnpm --prefix scripts/psn-spike audit --audit-level=critical
+          pnpm audit:all || echo "Advisories não críticos documentados em RT-10 / consolidado.md"
+
+  secret-scan-and-sbom:
+    name: Secret Scan (Gitleaks) e SBOM CycloneDX
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate CycloneDX SBOM from pnpm lockfile
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: beplatinum-sbom.cdx.json
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: beplatinum-sbom
+          path: beplatinum-sbom.cdx.json
+          retention-days: 30

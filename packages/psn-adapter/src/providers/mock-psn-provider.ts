@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PsnProfileNotFoundError, PsnProfilePrivateError } from "../errors";
+import { PsnProfileNotFoundError, PsnProfilePrivateError, PsnRateLimitError } from "../errors";
 import {
   mapRawProfileToDomain,
   mapRawTitleToDomain,
@@ -98,6 +98,9 @@ export class MockPsnProvider implements PsnProvider {
   }
 
   async getProfile(psnId: string): Promise<ResolvedPsnProfile> {
+    if (psnId.toLowerCase() === "stale_player_01") {
+      throw new PsnRateLimitError(30);
+    }
     if (psnId.toLowerCase() === "not_found_user") {
       throw new PsnProfileNotFoundError(psnId);
     }
@@ -126,6 +129,9 @@ export class MockPsnProvider implements PsnProvider {
   }
 
   async getTitles(accountId: string, options?: GetTitlesOptions): Promise<GetTitlesPage> {
+    if (accountId === "anon-stale_player_01") {
+      throw new PsnRateLimitError(30);
+    }
     if (accountId === "anon-priv_player_01") {
       throw new PsnProfilePrivateError(accountId);
     }
@@ -147,6 +153,9 @@ export class MockPsnProvider implements PsnProvider {
     communicationId: string,
     options?: GetTrophiesForTitleOptions,
   ): Promise<GetTitleTrophiesPage> {
+    if (accountId === "anon-stale_player_01") {
+      throw new PsnRateLimitError(30);
+    }
     if (accountId === "anon-priv_player_01") {
       throw new PsnProfilePrivateError(accountId);
     }

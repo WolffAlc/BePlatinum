@@ -180,6 +180,7 @@ export function extractHttpStatus(err: unknown): number | undefined {
   if (!err || typeof err !== "object") return undefined;
   const record = err as Record<string, unknown>;
   for (const candidate of [
+    record.httpStatus,
     record.statusCode,
     record.status,
     (record.response as Record<string, unknown> | undefined)?.status,

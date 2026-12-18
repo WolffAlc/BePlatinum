@@ -1,0 +1,27 @@
+appId: ${MAESTRO_APP_ID:-host.exp.exponent}
+---
+- launchApp
+- tapOn:
+    id: "tab-trophies"
+- tapOn:
+    id: "trophies-psn-input"
+- eraseText: 32
+- inputText: "ab"
+- hideKeyboard
+- tapOn:
+    id: "trophies-psn-search-button"
+- assertVisible:
+    id: "trophies-psn-input-error"
+- tapOn:
+    id: "trophies-psn-input"
+- eraseText: 10
+- inputText: "not_found_user"
+- hideKeyboard
+- tapOn:
+    id: "trophies-psn-search-button"
+- extendedWaitUntil:
+    visible:
+      id: "trophies-error-state"
+    timeout: 15000
+- assertVisible: "Perfil não encontrado"
+- assertVisible: "Tentar novamente"

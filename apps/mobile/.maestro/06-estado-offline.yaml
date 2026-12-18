@@ -1,0 +1,21 @@
+# Fluxo opcional de estado offline (executar com a API local parada / inacessível)
+appId: ${MAESTRO_APP_ID:-host.exp.exponent}
+---
+- launchApp
+- tapOn:
+    id: "tab-trophies"
+- tapOn:
+    id: "trophies-psn-input"
+- eraseText: 32
+- inputText: "player_public_01"
+- hideKeyboard
+- tapOn:
+    id: "trophies-psn-search-button"
+- extendedWaitUntil:
+    visible:
+      id: "trophies-offline-banner"
+    timeout: 20000
+- assertVisible:
+    id: "trophies-error-state"
+- assertVisible: "API indisponível ou offline"
+- assertVisible: "Tentar novamente"

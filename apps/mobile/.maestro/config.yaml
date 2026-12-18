@@ -1,0 +1,6 @@
+flows:
+  - 01-busca-psn-id-e-jogos.yaml
+  - 02-detalhe-jogo-e-trofeus.yaml
+  - 03-perfil-privado.yaml
+  - 04-estado-erro.yaml
+  - 05-aviso-dados-desatualizados.yaml

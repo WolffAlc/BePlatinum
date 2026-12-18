@@ -151,6 +151,7 @@ const EnvSchema = z
     APP_VERSION: z.string().default("0.1.0"),
     DATABASE_URL: z.string().optional(),
     REDIS_URL: z.string().optional(),
+    REDIS_TLS_REJECT_UNAUTHORIZED: BooleanFlagSchema.default(true),
     CORS_ORIGINS: z.string().default("http://localhost:8081,http://localhost:19006"),
     TRUST_PROXY: TrustProxySchema,
     ENABLE_SWAGGER: BooleanFlagSchema.default(false),
@@ -164,6 +165,7 @@ const EnvSchema = z
     PSN_MISS_QUOTA_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
     PSN_PROVIDER: z.enum(["mock", "psn-api"]).default("mock"),
     PSN_NPSSO: z.string().optional(),
+    PSN_TEST_PRIVATE_ID: z.string().optional(),
     PSN_SESSION_SECRET: z.string().optional(),
     ALERT_WEBHOOK_URL: z.string().optional(),
     NPSSO_ALERT_CHECK_INTERVAL_MS: z.coerce.number().int().min(10_000).default(3_600_000),
@@ -209,6 +211,28 @@ const EnvSchema = z
           path: ["ALERT_WEBHOOK_URL"],
           message:
             "ALERT_WEBHOOK_URL deve usar https:// e não pode apontar para hosts locais/privados (incluindo ::ffff:).",
+        });
+      }
+    }
+
+    if (env.DATABASE_URL && env.DATABASE_URL.trim().length > 0) {
+      const dbUrl = env.DATABASE_URL.trim();
+      if (!dbUrl.startsWith("postgresql://") && !dbUrl.startsWith("postgres://")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["DATABASE_URL"],
+          message: "DATABASE_URL deve iniciar com postgresql:// ou postgres://.",
+        });
+      }
+    }
+
+    if (env.REDIS_URL && env.REDIS_URL.trim().length > 0) {
+      const redisUrl = env.REDIS_URL.trim();
+      if (!redisUrl.startsWith("redis://") && !redisUrl.startsWith("rediss://")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["REDIS_URL"],
+          message: "REDIS_URL deve iniciar com redis:// ou rediss:// (TLS).",
         });
       }
     }

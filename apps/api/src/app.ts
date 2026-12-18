@@ -10,7 +10,7 @@ import {
   serializerCompiler,
   validatorCompiler,
 } from "fastify-type-provider-zod";
-import { MockPsnProvider, type PsnProvider } from "@beplatinum/psn-adapter";
+import { MockPsnProvider, toPublicProfile, type PsnProvider } from "@beplatinum/psn-adapter";
 import { parseEnv, type ApiEnv } from "./core/env";
 import { fastifyErrorHandler } from "./core/error-handler";
 import { buildLoggerOptions, maskIpForLog } from "./core/logger";
@@ -122,6 +122,48 @@ export async function buildApp(deps: BuildAppDependencies = {}): Promise<Fastify
   const cacheStore = deps.cacheStore ?? new InMemoryCacheStore();
   const snapshotRepo = deps.snapshotRepo ?? new InMemorySnapshotRepository();
   const flagsRepo = deps.flagsRepo ?? new InMemoryFlagsRepository();
+
+  // Em dev/test com MockPsnProvider, pré-semeia snapshot stale para E2E determinístico (stale_player_01)
+  if (env.NODE_ENV !== "production" && psnProvider instanceof MockPsnProvider) {
+    try {
+      const sampleProfile = await psnProvider.getProfile("player_public_01");
+      const sampleTitles = await psnProvider.getTitles(sampleProfile.accountId, {
+        limit: 25,
+        offset: 0,
+      });
+      const sampleTrophies = await psnProvider.getTrophiesForTitle(
+        sampleProfile.accountId,
+        "NPWR21085_00",
+        { serviceName: "trophy2", trophyGroupId: "all", limit: 50, offset: 0 },
+      );
+      await snapshotRepo.saveProfileSnapshot(
+        "stale_player_01",
+        "anon-stale_player_01",
+        { ...toPublicProfile(sampleProfile), psnId: "stale_player_01" },
+        7 * 24 * 60 * 60,
+      );
+      await snapshotRepo.saveTitlesSnapshot(
+        "anon-stale_player_01",
+        0,
+        25,
+        sampleTitles.totalItemCount,
+        sampleTitles,
+        7 * 24 * 60 * 60,
+      );
+      await snapshotRepo.saveTitleTrophiesSnapshot(
+        "anon-stale_player_01",
+        "NPWR21085_00",
+        "trophy2",
+        "all",
+        0,
+        50,
+        sampleTrophies,
+        30 * 24 * 60 * 60,
+      );
+    } catch {
+      // Sem impacto caso snapshots não estejam disponíveis no boot
+    }
+  }
 
   const flagsService = new FeatureFlagsService(flagsRepo, cacheStore);
   const psnService = new CachedPsnService(psnProvider, cacheStore, snapshotRepo, {

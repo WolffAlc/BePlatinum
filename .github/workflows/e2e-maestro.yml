@@ -1,0 +1,79 @@
+name: E2E Maestro Android (Manual — Desativado por Padrão)
+
+# Mantido desativado por padrão (somente disparo manual via workflow_dispatch)
+# conforme decisão da Fase 2 item 2.3 (builds EAS preview/beta ficam para etapa posterior).
+on:
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: "Android Application ID para o Maestro"
+        required: false
+        default: "host.exp.exponent"
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-android-maestro:
+    name: Maestro E2E (Android Emulator + MockPsnProvider API)
+    runs-on: macos-14
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client & build shared workspace
+        run: pnpm --filter @beplatinum/api prisma:generate
+
+      - name: Start local /v1 API with MockPsnProvider
+        env:
+          NODE_ENV: development
+          PSN_PROVIDER: mock
+          PORT: "3333"
+        run: |
+          nohup pnpm --filter @beplatinum/api start > /tmp/beplatinum-api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3333/v1/health > /dev/null; then
+              echo "API pronta"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/beplatinum-api.log
+          exit 1
+
+      - name: Install Maestro CLI
+        run: curl -Ls "https://get.maestro.mobile.dev" | bash
+
+      - name: Run Maestro E2E flows on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: arm64
+          profile: pixel_6
+          script: |
+            export PATH="$PATH:$HOME/.maestro/bin"
+            echo "Preparar APK/Expo dev client no beta antes de habilitar em produção; app_id=${{ inputs.app_id }}"
+            maestro test \
+              -e MAESTRO_APP_ID="${{ inputs.app_id }}" \
+              apps/mobile/.maestro/01-busca-psn-id-e-jogos.yaml \
+              apps/mobile/.maestro/02-detalhe-jogo-e-trofeus.yaml \
+              apps/mobile/.maestro/03-perfil-privado.yaml \
+              apps/mobile/.maestro/04-estado-erro.yaml \
+              apps/mobile/.maestro/05-aviso-dados-desatualizados.yaml

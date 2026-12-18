@@ -3,6 +3,7 @@ import { GameSchema, ProfileSchema, RARITY_TIER_LABELS, TrophySchema } from "@be
 import {
   ConservativeRateLimiter,
   MockPsnProvider,
+  PsnAdapterError,
   PsnApiProvider,
   PsnBudgetExceededError,
   PsnProfileNotFoundError,
@@ -12,6 +13,7 @@ import {
   classifyPsnHttpError,
   decryptAuthSession,
   encryptAuthSession,
+  extractHttpStatus,
   normalizePlatforms,
   toPublicProfile,
   withRateLimitRetry,
@@ -215,5 +217,29 @@ describe("normalizePlatforms and error classification", () => {
     const parsed = classifyPsnHttpError(structured429);
     expect(parsed).toBeInstanceOf(PsnRateLimitError);
     expect((parsed as PsnRateLimitError).retryAfterSeconds).toBe(17);
+  });
+
+  it("preserves transient errors in refreshOrAuthenticate without setting lastAuthFailed (RT-04 hotfix)", async () => {
+    const unavailable = new PsnAdapterError("PSN_UNAVAILABLE", "Gateway timeout", {
+      httpStatus: 504,
+    });
+    expect(extractHttpStatus(unavailable)).toBe(504);
+
+    let warned = false;
+    const liveProvider = new PsnApiProvider({
+      npsso: "a".repeat(64),
+      onBeforeUpstreamCall: () => {
+        throw new PsnBudgetExceededError();
+      },
+      onAuthWarning: () => {
+        warned = true;
+      },
+    });
+
+    await expect(liveProvider.getProfile("player_public_01")).rejects.toBeInstanceOf(
+      PsnBudgetExceededError,
+    );
+    expect(warned).toBe(false);
+    expect(liveProvider.getAuthHealth().reason).toBe("Sessão PSN ainda não inicializada");
   });
 });

@@ -98,6 +98,7 @@ export function GameDetailScreen(): React.JSX.Element {
         }}
       >
         <OfflineBanner
+          testID="game-detail-stale-banner"
           visible={Boolean(trophiesQuery.data?.meta.stale)}
           message="Dados podem estar desatualizados (exibindo cache salvo)."
         />
@@ -112,6 +113,7 @@ export function GameDetailScreen(): React.JSX.Element {
       ) : trophiesQuery.error ? (
         <View style={{ padding: theme.spacing[4] }}>
           <ErrorState
+            testID="game-detail-error-state"
             message={
               trophiesQuery.error instanceof ApiClientError
                 ? trophiesQuery.error.message

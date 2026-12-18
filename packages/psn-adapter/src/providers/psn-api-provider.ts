@@ -12,9 +12,13 @@ import {
   type AuthTokensResponse,
 } from "psn-api";
 import {
+  PsnAdapterError,
   PsnAuthExpiredError,
+  PsnBudgetExceededError,
   PsnProfileNotFoundError,
   PsnProfilePrivateError,
+  PsnRateLimitError,
+  PsnUpstreamBlockedError,
 } from "../errors";
 import {
   mapRawProfileToDomain,
@@ -52,15 +56,27 @@ export interface PsnApiProviderOptions {
   readonly onAuthWarning?: (message: string) => void;
 }
 
-function isPermanentAuthError(err: unknown): boolean {
+function isTransientInfrastructureError(err: unknown): boolean {
+  if (
+    err instanceof PsnRateLimitError ||
+    err instanceof PsnBudgetExceededError ||
+    err instanceof PsnUpstreamBlockedError ||
+    (err instanceof PsnAdapterError && err.code === "PSN_UNAVAILABLE")
+  ) {
+    return true;
+  }
   const status = extractHttpStatus(err);
+  if (status === 429 || (status !== undefined && status >= 500)) {
+    return true;
+  }
   const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
   return (
-    status === 400 ||
-    status === 401 ||
-    msg.includes("invalid_grant") ||
-    msg.includes("unauthorized") ||
-    msg.includes("expired")
+    msg.includes("econnreset") ||
+    msg.includes("etimedout") ||
+    msg.includes("enotfound") ||
+    msg.includes("eai_again") ||
+    msg.includes("fetch failed") ||
+    msg.includes("network")
   );
 }
 
@@ -239,8 +255,9 @@ export class PsnApiProvider implements PsnProvider {
         await this.saveSession(refreshed);
         return { accessToken: refreshed.accessToken };
       } catch (err) {
-        if (!isPermanentAuthError(err)) {
-          throw err;
+        const classified = classifyPsnHttpError(err);
+        if (isTransientInfrastructureError(classified)) {
+          throw classified;
         }
         this.session = null;
         await this.sessionStore?.clear().catch(() => undefined);
@@ -254,14 +271,16 @@ export class PsnApiProvider implements PsnProvider {
       return { accessToken: tokens.accessToken };
     } catch (err) {
       const classified = classifyPsnHttpError(err);
-      if (classified !== err && !(classified instanceof PsnAuthExpiredError)) {
+      if (isTransientInfrastructureError(classified)) {
         throw classified;
       }
       this.lastAuthFailed = true;
       this.onAuthWarning?.(
         "Falha ao autenticar NPSSO na conta de serviço. Verifique se o token expirou.",
       );
-      throw new PsnAuthExpiredError("Falha ao autenticar NPSSO da conta de serviço", err);
+      throw classified instanceof PsnAuthExpiredError
+        ? classified
+        : new PsnAuthExpiredError("Falha ao autenticar NPSSO da conta de serviço", err);
     }
   }
 

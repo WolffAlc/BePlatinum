@@ -1,0 +1,18 @@
+appId: ${MAESTRO_APP_ID:-host.exp.exponent}
+---
+- launchApp
+- tapOn:
+    id: "tab-trophies"
+- tapOn:
+    id: "trophies-psn-input"
+- eraseText: 32
+- inputText: "priv_player_01"
+- hideKeyboard
+- tapOn:
+    id: "trophies-psn-search-button"
+- extendedWaitUntil:
+    visible:
+      id: "trophies-private-state"
+    timeout: 15000
+- assertVisible: "Perfil privado"
+- assertVisible: "Este perfil restringe a visualização de jogos e troféus na PlayStation Network."

@@ -153,6 +153,7 @@ export function TrophiesScreen(): React.JSX.Element {
         rightSlot={
           APP_CONFIG.isDev ? (
             <FilterChip
+              testID="trophies-datasource-toggle"
               label={useMocks ? "Mocks" : "API"}
               selected={!useMocks}
               onPress={() => setUseMocks(!useMocks)}
@@ -171,6 +172,7 @@ export function TrophiesScreen(): React.JSX.Element {
         <View style={styles.psnSearchRow}>
           <View style={{ flex: 1 }}>
             <SearchInput
+              testID="trophies-psn-input"
               value={psnInput}
               onChangeText={(txt) => {
                 setPsnInput(txt);
@@ -180,11 +182,12 @@ export function TrophiesScreen(): React.JSX.Element {
               accessibilityLabel="PSN ID para consulta"
             />
           </View>
-          <Button label="Buscar" onPress={handleSearchPsnId} />
+          <Button testID="trophies-psn-search-button" label="Buscar" onPress={handleSearchPsnId} />
         </View>
 
         {psnInputError ? (
           <Text
+            testID="trophies-psn-input-error"
             style={{
               color: theme.colors.semantic.errorText,
               fontFamily: theme.typography.fontFamily.bodyMedium,
@@ -196,11 +199,13 @@ export function TrophiesScreen(): React.JSX.Element {
         ) : null}
 
         <OfflineBanner
+          testID="trophies-stale-banner"
           visible={isStale}
           message="Dados podem estar desatualizados (exibindo cache salvo)."
         />
 
         <OfflineBanner
+          testID="trophies-offline-banner"
           visible={Boolean(errorInfo?.isOffline)}
           message={
             APP_CONFIG.isDev
@@ -210,6 +215,7 @@ export function TrophiesScreen(): React.JSX.Element {
         />
 
         <SearchInput
+          testID="trophies-game-filter-input"
           value={gameQuery}
           onChangeText={setGameQuery}
           placeholder="Filtrar jogos carregados..."
@@ -284,6 +290,7 @@ export function TrophiesScreen(): React.JSX.Element {
       ) : isPrivateProfile ? (
         <View style={{ padding: theme.spacing[4] }}>
           <EmptyState
+            testID="trophies-private-state"
             title="Perfil privado"
             description="Este perfil restringe a visualização de jogos e troféus na PlayStation Network."
           />
@@ -291,10 +298,14 @@ export function TrophiesScreen(): React.JSX.Element {
       ) : errorInfo ? (
         <View style={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
           <ErrorState
+            testID="trophies-error-state"
             title={errorInfo.title}
             message={errorInfo.message}
             onRetry={() => {
-              void profileQuery.refetch();
+              if (profileQuery.error || !profileQuery.data) {
+                void profileQuery.refetch();
+                return;
+              }
               void titlesQuery.refetch();
             }}
           />
@@ -318,6 +329,7 @@ export function TrophiesScreen(): React.JSX.Element {
           }}
           renderItem={({ item }) => (
             <GameCard
+              testID={`trophies-game-card-${item.id}`}
               game={item}
               onPress={(id) =>
                 router.push({
